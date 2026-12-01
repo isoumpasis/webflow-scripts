@@ -5289,13 +5289,6 @@ async function submitAiQuestion(question) {
   showAiAnswer(answer, loading);
 }
 
-async function getAiRateLimitMessage(res) {
-  const data = await res.json();
-  return typeof data.message === 'string'
-    ? data.message
-    : 'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.';
-}
-
 async function askAiQuestion(question) {
   if (!enableAi) return;
 
@@ -5316,7 +5309,7 @@ async function askAiQuestion(question) {
       })
     });
     if (res.status === 429) {
-      return await getAiRateLimitMessage(res);
+      return 'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.';
     }
     if (!res.ok) {
       throw new Error(`AI request failed: ${res.status}`);
@@ -5470,7 +5463,10 @@ document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
       })
     });
     if (res.status === 429) {
-      showAiAnswer(await getAiRateLimitMessage(res), loading);
+      showAiAnswer(
+        'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.',
+        loading
+      );
       return;
     }
     if (!res.ok) {
@@ -5513,7 +5509,10 @@ async function askAiOnStep1(aiInput) {
       })
     });
     if (res.status === 429) {
-      showAiAnswer(await getAiRateLimitMessage(res), loading);
+      showAiAnswer(
+        'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.',
+        loading
+      );
       return;
     }
     if (!res.ok) {
