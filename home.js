@@ -5289,6 +5289,13 @@ async function submitAiQuestion(question) {
   showAiAnswer(answer, loading);
 }
 
+async function getAiRateLimitMessage(res) {
+  const data = await res.json();
+  return typeof data.message === 'string'
+    ? data.message
+    : 'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.';
+}
+
 async function askAiQuestion(question) {
   if (!enableAi) return;
 
@@ -5297,6 +5304,7 @@ async function askAiQuestion(question) {
   try {
     const res = await fetch(urlAi, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json'
       },
@@ -5307,6 +5315,9 @@ async function askAiQuestion(question) {
         userSelections: getAiUserSelections()
       })
     });
+    if (res.status === 429) {
+      return await getAiRateLimitMessage(res);
+    }
     if (!res.ok) {
       throw new Error(`AI request failed: ${res.status}`);
     }
@@ -5448,6 +5459,7 @@ document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
   try {
     const res = await fetch(urlAi, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json'
       },
@@ -5457,6 +5469,10 @@ document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
         userSelections: getAiUserSelections()
       })
     });
+    if (res.status === 429) {
+      showAiAnswer(await getAiRateLimitMessage(res), loading);
+      return;
+    }
     if (!res.ok) {
       throw new Error(`AI request failed: ${res.status}`);
     }
@@ -5486,6 +5502,7 @@ async function askAiOnStep1(aiInput) {
   try {
     const res = await fetch(urlAi, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json'
       },
@@ -5495,6 +5512,10 @@ async function askAiOnStep1(aiInput) {
         userSelections: getAiUserSelections()
       })
     });
+    if (res.status === 429) {
+      showAiAnswer(await getAiRateLimitMessage(res), loading);
+      return;
+    }
     if (!res.ok) {
       throw new Error(`AI request failed: ${res.status}`);
     }
