@@ -282,8 +282,14 @@ input[type='range']::-ms-thumb:hover {
     transform: scale(0.8);
   }
 }
-.ai-answer-txt.is-plain-text {
-  white-space: pre-wrap;
+.ai-answer-txt.is-typing::after {
+  content: '';
+  display: inline-block;
+  height: 1em;
+  margin-left: 3px;
+  border-left: 2px solid currentColor;
+  vertical-align: text-bottom;
+  animation: ai-typing-cursor 0.8s steps(2, start) infinite;
 }
 .ai-loading-message {
   display: inline-block;
@@ -310,6 +316,11 @@ input[type='range']::-ms-thumb:hover {
 }
 .ai-loading-dots span:nth-child(3) {
   animation-delay: 0.3s;
+}
+@keyframes ai-typing-cursor {
+  to {
+    visibility: hidden;
+  }
 }
 @keyframes ai-loading-dot {
   0%,
@@ -374,6 +385,9 @@ input[type='range']::-ms-thumb:hover {
   text-align: left;
 }
 @media (prefers-reduced-motion: reduce) {
+  .ai-answer-txt.is-typing::after {
+    animation: none;
+  }
   .ai-loading-message,
   .ai-loading-dots span {
     animation: none;

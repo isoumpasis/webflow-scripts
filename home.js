@@ -5179,6 +5179,57 @@ function initAiSearchBar() {
   });
 }
 
+async function typeMarkdownResponse(markdown, element, speed = 40) {
+  const template = document.createElement('template');
+  template.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+
+  template.content.querySelectorAll('a[href]').forEach(anchor => {
+    const isSamePageAnchor = anchor.getAttribute('href').trim().startsWith('#');
+
+    if (isSamePageAnchor) {
+      anchor.removeAttribute('target');
+    } else {
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+    }
+  });
+
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    textNodes.push({ node: walker.currentNode, text: walker.currentNode.textContent });
+    walker.currentNode.textContent = '';
+  }
+
+  element.replaceChildren(template.content);
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) {
+    textNodes.forEach(({ node, text }) => {
+      node.textContent = text;
+    });
+    return;
+  }
+
+  element.classList.add('is-typing');
+  const chatBody = document.querySelector('.ai-chat-body');
+
+  try {
+    for (const { node, text } of textNodes) {
+      const segments = text.match(/\s+|\S+/g) || [];
+      for (const segment of segments) {
+        node.appendData(segment);
+        if (!/^\s+$/.test(segment)) {
+          if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
+          const pause = /[.!?…]$/.test(segment) ? speed * 3 : speed;
+          await new Promise(resolve => setTimeout(resolve, pause));
+        }
+      }
+    }
+  } finally {
+    element.classList.remove('is-typing');
+  }
+}
+
 function renderStructuredAnswer(structuredAnswer, element) {
   if (!structuredAnswer || !Array.isArray(structuredAnswer.blocks)) return false;
 
@@ -5498,11 +5549,9 @@ function showAiAnswer(answer, loading, structuredAnswer) {
   aiAnswerTxt.classList.remove('is-loading');
   aiAnswerTxt.removeAttribute('role');
   aiAnswerTxt.removeAttribute('aria-live');
-  if (!renderStructuredAnswer(structuredAnswer, aiAnswerTxt)) {
-    aiAnswerTxt.classList.add('is-plain-text');
-    aiAnswerTxt.textContent = answer;
-  } else {
-    aiAnswerTxt.classList.remove('is-plain-text');
+  const hasStructuredAnswer = renderStructuredAnswer(structuredAnswer, aiAnswerTxt);
+  if (!hasStructuredAnswer) {
+    typeMarkdownResponse(answer, aiAnswerTxt, 20);
   }
 }
 
