@@ -5179,13 +5179,16 @@ function initAiSearchBar() {
   });
 }
 
-async function typeMarkdownResponse(markdown, element, speed = 40) {
+function appendInlineMarkdown(element, markdown) {
   const template = document.createElement('template');
-  template.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+  const escapedMarkdown = markdown.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  template.innerHTML = DOMPurify.sanitize(marked.parseInline(escapedMarkdown), {
+    ALLOWED_TAGS: ['a', 'br', 'code', 'del', 'em', 'strong'],
+    ALLOWED_ATTR: ['href', 'title']
+  });
 
   template.content.querySelectorAll('a[href]').forEach(anchor => {
     const isSamePageAnchor = anchor.getAttribute('href').trim().startsWith('#');
-
     if (isSamePageAnchor) {
       anchor.removeAttribute('target');
     } else {
@@ -5194,22 +5197,22 @@ async function typeMarkdownResponse(markdown, element, speed = 40) {
     }
   });
 
-  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+  element.appendChild(template.content);
+}
+
+async function typeTextNodes(element, speed) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const textNodes = [];
   while (walker.nextNode()) {
     textNodes.push({ node: walker.currentNode, text: walker.currentNode.textContent });
-    walker.currentNode.textContent = '';
   }
 
-  element.replaceChildren(template.content);
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) {
-    textNodes.forEach(({ node, text }) => {
-      node.textContent = text;
-    });
-    return;
-  }
+  if (prefersReducedMotion) return;
 
+  textNodes.forEach(({ node }) => {
+    node.textContent = '';
+  });
   element.classList.add('is-typing');
   const chatBody = document.querySelector('.ai-chat-body');
 
@@ -5230,6 +5233,25 @@ async function typeMarkdownResponse(markdown, element, speed = 40) {
   }
 }
 
+async function typeMarkdownResponse(markdown, element, speed = 40) {
+  const template = document.createElement('template');
+  template.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+
+  template.content.querySelectorAll('a[href]').forEach(anchor => {
+    const isSamePageAnchor = anchor.getAttribute('href').trim().startsWith('#');
+
+    if (isSamePageAnchor) {
+      anchor.removeAttribute('target');
+    } else {
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+    }
+  });
+
+  element.replaceChildren(template.content);
+  await typeTextNodes(element, speed);
+}
+
 function renderStructuredAnswer(structuredAnswer, element) {
   if (!structuredAnswer || !Array.isArray(structuredAnswer.blocks)) return false;
 
@@ -5246,7 +5268,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
       typeof block.text === 'string'
     ) {
       blockElement = document.createElement(`h${block.level}`);
-      blockElement.textContent = block.text;
+      appendInlineMarkdown(blockElement, block.text);
     } else if (
       block.type === 'paragraph' &&
       ['small', 'normal', 'large'].includes(block.size) &&
@@ -5254,7 +5276,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
     ) {
       blockElement = document.createElement('p');
       blockElement.classList.add(`ai-structured-paragraph--${block.size}`);
-      blockElement.textContent = block.text;
+      appendInlineMarkdown(blockElement, block.text);
     } else if (
       block.type === 'list' &&
       typeof block.ordered === 'boolean' &&
@@ -5264,7 +5286,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
       blockElement = document.createElement(block.ordered ? 'ol' : 'ul');
       block.items.forEach(item => {
         const listItem = document.createElement('li');
-        listItem.textContent = item;
+        appendInlineMarkdown(listItem, item);
         blockElement.appendChild(listItem);
       });
     } else if (
@@ -5285,7 +5307,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
       block.columns.forEach(column => {
         const header = document.createElement('th');
         header.scope = 'col';
-        header.textContent = column;
+        appendInlineMarkdown(header, column);
         headerRow.appendChild(header);
       });
       tableHead.appendChild(headerRow);
@@ -5296,7 +5318,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
         const tableRow = document.createElement('tr');
         row.forEach(cell => {
           const tableCell = document.createElement('td');
-          tableCell.textContent = cell;
+          appendInlineMarkdown(tableCell, cell);
           tableRow.appendChild(tableCell);
         });
         tableBody.appendChild(tableRow);
@@ -5310,7 +5332,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
     ) {
       blockElement = document.createElement('div');
       blockElement.classList.add('ai-structured-callout', `ai-tone--${block.tone}`);
-      blockElement.textContent = block.text;
+      appendInlineMarkdown(blockElement, block.text);
     } else if (
       block.type === 'container' &&
       ['neutral', 'info', 'success', 'warning'].includes(block.tone) &&
@@ -5321,8 +5343,8 @@ function renderStructuredAnswer(structuredAnswer, element) {
       blockElement.classList.add('ai-structured-container', `ai-tone--${block.tone}`);
       const title = document.createElement('h3');
       const text = document.createElement('p');
-      title.textContent = block.title;
-      text.textContent = block.text;
+      appendInlineMarkdown(title, block.title);
+      appendInlineMarkdown(text, block.text);
       blockElement.append(title, text);
     }
 
@@ -5550,7 +5572,9 @@ function showAiAnswer(answer, loading, structuredAnswer) {
   aiAnswerTxt.removeAttribute('role');
   aiAnswerTxt.removeAttribute('aria-live');
   const hasStructuredAnswer = renderStructuredAnswer(structuredAnswer, aiAnswerTxt);
-  if (!hasStructuredAnswer) {
+  if (hasStructuredAnswer) {
+    typeTextNodes(aiAnswerTxt, 20);
+  } else {
     typeMarkdownResponse(answer, aiAnswerTxt, 20);
   }
 }
