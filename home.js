@@ -5179,55 +5179,111 @@ function initAiSearchBar() {
   });
 }
 
-async function typeMarkdownResponse(markdown, element, speed = 40) {
-  const template = document.createElement('template');
-  template.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+function renderStructuredAnswer(structuredAnswer, element) {
+  if (!structuredAnswer || !Array.isArray(structuredAnswer.blocks)) return false;
 
-  template.content.querySelectorAll('a[href]').forEach(anchor => {
-    const isSamePageAnchor = anchor.getAttribute('href').trim().startsWith('#');
+  const fragment = document.createDocumentFragment();
+  let renderedBlockCount = 0;
 
-    if (isSamePageAnchor) {
-      anchor.removeAttribute('target');
-    } else {
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
+  structuredAnswer.blocks.forEach(block => {
+    if (!block || typeof block !== 'object') return;
+
+    let blockElement;
+    if (
+      block.type === 'heading' &&
+      [1, 2, 3].includes(block.level) &&
+      typeof block.text === 'string'
+    ) {
+      blockElement = document.createElement(`h${block.level}`);
+      blockElement.textContent = block.text;
+    } else if (
+      block.type === 'paragraph' &&
+      ['small', 'normal', 'large'].includes(block.size) &&
+      typeof block.text === 'string'
+    ) {
+      blockElement = document.createElement('p');
+      blockElement.classList.add(`ai-structured-paragraph--${block.size}`);
+      blockElement.textContent = block.text;
+    } else if (
+      block.type === 'list' &&
+      typeof block.ordered === 'boolean' &&
+      Array.isArray(block.items) &&
+      block.items.every(item => typeof item === 'string')
+    ) {
+      blockElement = document.createElement(block.ordered ? 'ol' : 'ul');
+      block.items.forEach(item => {
+        const listItem = document.createElement('li');
+        listItem.textContent = item;
+        blockElement.appendChild(listItem);
+      });
+    } else if (
+      block.type === 'table' &&
+      Array.isArray(block.columns) &&
+      block.columns.every(column => typeof column === 'string') &&
+      Array.isArray(block.rows) &&
+      block.rows.every(
+        row =>
+          Array.isArray(row) &&
+          row.length === block.columns.length &&
+          row.every(cell => typeof cell === 'string')
+      )
+    ) {
+      blockElement = document.createElement('table');
+      const tableHead = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+      block.columns.forEach(column => {
+        const header = document.createElement('th');
+        header.scope = 'col';
+        header.textContent = column;
+        headerRow.appendChild(header);
+      });
+      tableHead.appendChild(headerRow);
+      blockElement.appendChild(tableHead);
+
+      const tableBody = document.createElement('tbody');
+      block.rows.forEach(row => {
+        const tableRow = document.createElement('tr');
+        row.forEach(cell => {
+          const tableCell = document.createElement('td');
+          tableCell.textContent = cell;
+          tableRow.appendChild(tableCell);
+        });
+        tableBody.appendChild(tableRow);
+      });
+      blockElement.appendChild(tableBody);
+      blockElement.classList.add('ai-structured-table');
+    } else if (
+      block.type === 'callout' &&
+      ['info', 'success', 'warning'].includes(block.tone) &&
+      typeof block.text === 'string'
+    ) {
+      blockElement = document.createElement('div');
+      blockElement.classList.add('ai-structured-callout', `ai-tone--${block.tone}`);
+      blockElement.textContent = block.text;
+    } else if (
+      block.type === 'container' &&
+      ['neutral', 'info', 'success', 'warning'].includes(block.tone) &&
+      typeof block.title === 'string' &&
+      typeof block.text === 'string'
+    ) {
+      blockElement = document.createElement('section');
+      blockElement.classList.add('ai-structured-container', `ai-tone--${block.tone}`);
+      const title = document.createElement('h3');
+      const text = document.createElement('p');
+      title.textContent = block.title;
+      text.textContent = block.text;
+      blockElement.append(title, text);
+    }
+
+    if (blockElement) {
+      fragment.appendChild(blockElement);
+      renderedBlockCount++;
     }
   });
 
-  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
-  const textNodes = [];
-  while (walker.nextNode()) {
-    textNodes.push({ node: walker.currentNode, text: walker.currentNode.textContent });
-    walker.currentNode.textContent = '';
-  }
-
-  element.replaceChildren(template.content);
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) {
-    textNodes.forEach(({ node, text }) => {
-      node.textContent = text;
-    });
-    return;
-  }
-
-  element.classList.add('is-typing');
-  const chatBody = document.querySelector('.ai-chat-body');
-
-  try {
-    for (const { node, text } of textNodes) {
-      const segments = text.match(/\s+|\S+/g) || [];
-      for (const segment of segments) {
-        node.appendData(segment);
-        if (!/^\s+$/.test(segment)) {
-          if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
-          const pause = /[.!?…]$/.test(segment) ? speed * 3 : speed;
-          await new Promise(resolve => setTimeout(resolve, pause));
-        }
-      }
-    }
-  } finally {
-    element.classList.remove('is-typing');
-  }
+  if (!renderedBlockCount) return false;
+  element.replaceChildren(fragment);
+  return true;
 }
 
 function getAiUserSelections() {
@@ -5285,8 +5341,8 @@ function getAiUserSelections() {
 async function submitAiQuestion(question) {
   showAiQuestion(question);
   const loading = await showAiLoading();
-  const answer = await askAiQuestion(question);
-  showAiAnswer(answer, loading);
+  const response = await askAiQuestion(question);
+  showAiAnswer(response.answer, loading, response.structuredAnswer);
 }
 
 async function askAiQuestion(question) {
@@ -5309,7 +5365,9 @@ async function askAiQuestion(question) {
       })
     });
     if (res.status === 429) {
-      return 'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.';
+      return {
+        answer: 'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.'
+      };
     }
     if (!res.ok) {
       throw new Error(`AI request failed: ${res.status}`);
@@ -5322,13 +5380,20 @@ async function askAiQuestion(question) {
 
     aiChatHistory.push(
       { role: 'user', content: question, date: questionDate },
-      { role: 'assistant', content: data.answer, date: data.timestamp }
+      {
+        role: 'assistant',
+        content: data.answer,
+        aiStructuredAnswer: data.structuredAnswer || null,
+        date: data.timestamp
+      }
     );
     console.log('chatHistory', aiChatHistory);
-    return data.answer;
+    return { answer: data.answer, structuredAnswer: data.structuredAnswer };
   } catch (e) {
     console.error('Error on Ai Fetch:', e);
-    return 'Σφάλμα κατά την επικοινωνία με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.';
+    return {
+      answer: 'Σφάλμα κατά την επικοινωνία με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.'
+    };
   }
 }
 
@@ -5427,13 +5492,18 @@ async function showAiLoading(targetElement) {
   return startAiLoading(targetElement || createAiAnswerBubble());
 }
 
-function showAiAnswer(answer, loading) {
+function showAiAnswer(answer, loading, structuredAnswer) {
   loading.stop();
   const aiAnswerTxt = loading.element;
   aiAnswerTxt.classList.remove('is-loading');
   aiAnswerTxt.removeAttribute('role');
   aiAnswerTxt.removeAttribute('aria-live');
-  typeMarkdownResponse(answer, aiAnswerTxt, 20);
+  if (!renderStructuredAnswer(structuredAnswer, aiAnswerTxt)) {
+    aiAnswerTxt.classList.add('is-plain-text');
+    aiAnswerTxt.textContent = answer;
+  } else {
+    aiAnswerTxt.classList.remove('is-plain-text');
+  }
 }
 
 document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
@@ -5477,7 +5547,7 @@ document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
     if (typeof data.answer !== 'string') {
       throw new Error('AI response does not contain a valid answer');
     }
-    showAiAnswer(data.answer, loading);
+    showAiAnswer(data.answer, loading, data.structuredAnswer);
   } catch (e) {
     loading.stop();
     aiAnswerEl.classList.remove('is-loading');
@@ -5523,7 +5593,7 @@ async function askAiOnStep1(aiInput) {
     if (typeof data.answer !== 'string') {
       throw new Error('AI response does not contain a valid answer');
     }
-    showAiAnswer(data.answer, loading);
+    showAiAnswer(data.answer, loading, data.structuredAnswer);
   } catch (e) {
     loading.stop();
     aiAnswerEl.classList.remove('is-loading');
