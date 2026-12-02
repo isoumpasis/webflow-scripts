@@ -5204,7 +5204,9 @@ async function typeTextNodes(element, speed) {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const textNodes = [];
   while (walker.nextNode()) {
-    textNodes.push({ node: walker.currentNode, text: walker.currentNode.textContent });
+    const node = walker.currentNode;
+    if (node.parentElement && node.parentElement.closest('title')) continue;
+    textNodes.push({ node, text: node.textContent });
   }
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5252,11 +5254,222 @@ async function typeMarkdownResponse(markdown, element, speed = 40) {
   await typeTextNodes(element, speed);
 }
 
+function isValidChartBlock(block) {
+  return (
+    typeof block.title === 'string' &&
+    ['bar', 'line'].includes(block.chartType) &&
+    Array.isArray(block.labels) &&
+    block.labels.length > 0 &&
+    block.labels.every(label => typeof label === 'string') &&
+    typeof block.unit === 'string' &&
+    Array.isArray(block.series) &&
+    block.series.length > 0 &&
+    block.series.every(
+      series =>
+        series &&
+        typeof series.name === 'string' &&
+        Array.isArray(series.values) &&
+        series.values.length === block.labels.length &&
+        series.values.every(value => typeof value === 'number' && Number.isFinite(value))
+    )
+  );
+}
+
+function getStructuredActionHref(action) {
+  switch (action) {
+    case 'go_to_vehicle_selection':
+      return '#hero';
+    case 'go_to_calculator':
+      return '#calculator';
+    case 'go_to_payment_options':
+      return '#easy-pay';
+    default:
+      return null;
+  }
+}
+
+function createSvgElement(tagName, attributes) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tagName);
+  Object.entries(attributes).forEach(([name, value]) => {
+    element.setAttribute(name, String(value));
+  });
+  return element;
+}
+
+function renderChartBlock(block) {
+  const figure = document.createElement('figure');
+  figure.classList.add('ai-structured-chart');
+
+  const caption = document.createElement('figcaption');
+  appendInlineMarkdown(caption, block.title);
+  const unit = document.createElement('span');
+  unit.classList.add('ai-structured-chart__unit');
+  unit.textContent = block.unit;
+  caption.appendChild(unit);
+  figure.appendChild(caption);
+
+  const legend = document.createElement('div');
+  legend.classList.add('ai-structured-chart__legend');
+  block.series.forEach((series, index) => {
+    const item = document.createElement('div');
+    const swatch = document.createElement('span');
+    const label = document.createElement('span');
+    item.classList.add('ai-structured-chart__legend-item');
+    swatch.classList.add('ai-structured-chart__swatch', `ai-chart-series--${index % 6}`);
+    swatch.setAttribute('aria-hidden', 'true');
+    label.textContent = series.name;
+    item.append(swatch, label);
+    legend.appendChild(item);
+  });
+  figure.appendChild(legend);
+
+  const svg = createSvgElement('svg', {
+    viewBox: '0 0 640 300',
+    role: 'img',
+    'aria-label': `${block.title} (${block.unit})`
+  });
+  svg.classList.add('ai-structured-chart__svg');
+  const svgTitle = createSvgElement('title', {});
+  svgTitle.textContent = `${block.title} (${block.unit})`;
+  svg.appendChild(svgTitle);
+
+  const plot = { left: 58, top: 20, width: 566, height: 218 };
+  const plotBottom = plot.top + plot.height;
+  const values = block.series.reduce((allValues, series) => allValues.concat(series.values), []);
+  const minValue = values.reduce((minimum, value) => Math.min(minimum, value), 0);
+  const dataMaxValue = values.reduce((maximum, value) => Math.max(maximum, value), 0);
+  const maxValue = dataMaxValue === minValue ? minValue + 1 : dataMaxValue;
+  const valueRange = maxValue - minValue;
+  const yForValue = value =>
+    plot.top + ((maxValue - value) / valueRange) * plot.height;
+  const zeroY = yForValue(0);
+
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = maxValue - (valueRange * tick) / 4;
+    const y = yForValue(value);
+    const gridLine = createSvgElement('line', {
+      x1: plot.left,
+      y1: y,
+      x2: plot.left + plot.width,
+      y2: y
+    });
+    gridLine.classList.add('ai-structured-chart__grid-line');
+    svg.appendChild(gridLine);
+
+    const tickLabel = createSvgElement('text', {
+      x: plot.left - 8,
+      y: y + 4,
+      'text-anchor': 'end'
+    });
+    tickLabel.classList.add('ai-structured-chart__axis-label');
+    tickLabel.textContent = new Intl.NumberFormat('el-GR', {
+      maximumFractionDigits: 2
+    }).format(value);
+    svg.appendChild(tickLabel);
+  }
+
+  const zeroLine = createSvgElement('line', {
+    x1: plot.left,
+    y1: zeroY,
+    x2: plot.left + plot.width,
+    y2: zeroY
+  });
+  zeroLine.classList.add('ai-structured-chart__zero-line');
+  svg.appendChild(zeroLine);
+
+  const slotWidth = plot.width / block.labels.length;
+  block.labels.forEach((label, labelIndex) => {
+    const x = plot.left + (labelIndex + 0.5) * slotWidth;
+    const maxLabelLength = Math.max(4, Math.floor(slotWidth / 7));
+    const displayLabel =
+      label.length > maxLabelLength ? `${label.slice(0, maxLabelLength - 1)}…` : label;
+    const labelElement = createSvgElement('text', {
+      x,
+      y: plotBottom + 22,
+      'text-anchor': 'middle'
+    });
+    labelElement.classList.add('ai-structured-chart__axis-label');
+    labelElement.textContent = displayLabel;
+    const labelTitle = createSvgElement('title', {});
+    labelTitle.textContent = label;
+    labelElement.appendChild(labelTitle);
+    svg.appendChild(labelElement);
+  });
+
+  block.series.forEach((series, seriesIndex) => {
+    const seriesClass = `ai-chart-series--${seriesIndex % 6}`;
+    if (block.chartType === 'bar') {
+      const groupWidth = slotWidth * 0.72;
+      const barWidth = groupWidth / block.series.length;
+      series.values.forEach((value, labelIndex) => {
+        const valueY = yForValue(value);
+        const bar = createSvgElement('rect', {
+          x:
+            plot.left +
+            labelIndex * slotWidth +
+            (slotWidth - groupWidth) / 2 +
+            seriesIndex * barWidth,
+          y: Math.min(valueY, zeroY),
+          width: Math.max(1, barWidth - 2),
+          height: Math.max(1, Math.abs(zeroY - valueY))
+        });
+        bar.classList.add('ai-structured-chart__bar', seriesClass);
+        const barTitle = createSvgElement('title', {});
+        barTitle.textContent = `${series.name}: ${block.labels[labelIndex]} ${value} ${block.unit}`;
+        bar.appendChild(barTitle);
+        svg.appendChild(bar);
+      });
+    } else {
+      const pathData = series.values
+        .map((value, labelIndex) => {
+          const x = plot.left + (labelIndex + 0.5) * slotWidth;
+          const y = yForValue(value);
+          return `${labelIndex === 0 ? 'M' : 'L'} ${x} ${y}`;
+        })
+        .join(' ');
+      const line = createSvgElement('path', { d: pathData });
+      line.classList.add('ai-structured-chart__line', seriesClass);
+      svg.appendChild(line);
+
+      series.values.forEach((value, labelIndex) => {
+        const point = createSvgElement('circle', {
+          cx: plot.left + (labelIndex + 0.5) * slotWidth,
+          cy: yForValue(value),
+          r: 4
+        });
+        point.classList.add('ai-structured-chart__point', seriesClass);
+        const pointTitle = createSvgElement('title', {});
+        pointTitle.textContent = `${series.name}: ${block.labels[labelIndex]} ${value} ${block.unit}`;
+        point.appendChild(pointTitle);
+        svg.appendChild(point);
+      });
+    }
+  });
+
+  figure.appendChild(svg);
+  return figure;
+}
+
 function renderStructuredAnswer(structuredAnswer, element) {
   if (!structuredAnswer || !Array.isArray(structuredAnswer.blocks)) return false;
 
   const fragment = document.createDocumentFragment();
   let renderedBlockCount = 0;
+
+  if (typeof structuredAnswer.title === 'string' && structuredAnswer.title.trim()) {
+    const title = document.createElement('h2');
+    title.classList.add('ai-structured-title');
+    appendInlineMarkdown(title, structuredAnswer.title);
+    fragment.appendChild(title);
+    renderedBlockCount++;
+  }
+  if (typeof structuredAnswer.summary === 'string' && structuredAnswer.summary.trim()) {
+    const summary = document.createElement('p');
+    summary.classList.add('ai-structured-summary');
+    appendInlineMarkdown(summary, structuredAnswer.summary);
+    fragment.appendChild(summary);
+    renderedBlockCount++;
+  }
 
   structuredAnswer.blocks.forEach(block => {
     if (!block || typeof block !== 'object') return;
@@ -5346,6 +5559,120 @@ function renderStructuredAnswer(structuredAnswer, element) {
       appendInlineMarkdown(title, block.title);
       appendInlineMarkdown(text, block.text);
       blockElement.append(title, text);
+    } else if (
+      block.type === 'metric' &&
+      typeof block.label === 'string' &&
+      typeof block.value === 'number' &&
+      Number.isFinite(block.value) &&
+      typeof block.unit === 'string' &&
+      ['exact', 'approximate'].includes(block.qualifier) &&
+      ['neutral', 'info', 'success', 'warning'].includes(block.tone) &&
+      typeof block.detail === 'string'
+    ) {
+      blockElement = document.createElement('section');
+      blockElement.classList.add('ai-structured-metric', `ai-tone--${block.tone}`);
+      const label = document.createElement('div');
+      const value = document.createElement('div');
+      const number = document.createElement('strong');
+      const unit = document.createElement('span');
+      const detail = document.createElement('p');
+      label.classList.add('ai-structured-metric__label');
+      value.classList.add('ai-structured-metric__value');
+      appendInlineMarkdown(label, block.label);
+      if (block.qualifier === 'approximate') {
+        const qualifier = document.createElement('span');
+        qualifier.classList.add('ai-structured-metric__qualifier');
+        qualifier.textContent = '≈ ';
+        value.appendChild(qualifier);
+      }
+      number.textContent = new Intl.NumberFormat('el-GR', {
+        maximumFractionDigits: 2
+      }).format(block.value);
+      unit.textContent = block.unit;
+      value.append(number, document.createTextNode(' '), unit);
+      appendInlineMarkdown(detail, block.detail);
+      blockElement.append(label, value, detail);
+    } else if (
+      block.type === 'comparison' &&
+      typeof block.title === 'string' &&
+      Array.isArray(block.items) &&
+      block.items.every(
+        item =>
+          item &&
+          typeof item.label === 'string' &&
+          typeof item.value === 'string' &&
+          typeof item.detail === 'string' &&
+          ['neutral', 'info', 'success', 'warning'].includes(item.tone)
+      )
+    ) {
+      blockElement = document.createElement('section');
+      blockElement.classList.add('ai-structured-comparison');
+      const title = document.createElement('h3');
+      const items = document.createElement('div');
+      items.classList.add('ai-structured-comparison__items');
+      appendInlineMarkdown(title, block.title);
+      block.items.forEach(item => {
+        const itemElement = document.createElement('article');
+        const label = document.createElement('h4');
+        const value = document.createElement('strong');
+        const detail = document.createElement('p');
+        itemElement.classList.add('ai-structured-comparison__item', `ai-tone--${item.tone}`);
+        appendInlineMarkdown(label, item.label);
+        appendInlineMarkdown(value, item.value);
+        appendInlineMarkdown(detail, item.detail);
+        itemElement.append(label, value, detail);
+        items.appendChild(itemElement);
+      });
+      blockElement.append(title, items);
+    } else if (
+      block.type === 'steps' &&
+      typeof block.title === 'string' &&
+      Array.isArray(block.items) &&
+      block.items.every(
+        item => item && typeof item.title === 'string' && typeof item.description === 'string'
+      )
+    ) {
+      blockElement = document.createElement('section');
+      blockElement.classList.add('ai-structured-steps');
+      const title = document.createElement('h3');
+      const list = document.createElement('ol');
+      appendInlineMarkdown(title, block.title);
+      block.items.forEach(item => {
+        const listItem = document.createElement('li');
+        const itemTitle = document.createElement('strong');
+        const description = document.createElement('p');
+        appendInlineMarkdown(itemTitle, item.title);
+        appendInlineMarkdown(description, item.description);
+        listItem.append(itemTitle, description);
+        list.appendChild(listItem);
+      });
+      blockElement.append(title, list);
+    } else if (
+      block.type === 'accordion' &&
+      typeof block.title === 'string' &&
+      typeof block.text === 'string' &&
+      typeof block.expandedByDefault === 'boolean'
+    ) {
+      blockElement = document.createElement('details');
+      blockElement.classList.add('ai-structured-accordion');
+      blockElement.open = block.expandedByDefault;
+      const title = document.createElement('summary');
+      const text = document.createElement('div');
+      text.classList.add('ai-structured-accordion__text');
+      appendInlineMarkdown(title, block.title);
+      appendInlineMarkdown(text, block.text);
+      blockElement.append(title, text);
+    } else if (block.type === 'chart' && isValidChartBlock(block)) {
+      blockElement = renderChartBlock(block);
+    } else if (
+      block.type === 'action' &&
+      typeof block.label === 'string' &&
+      getStructuredActionHref(block.action)
+    ) {
+      blockElement = document.createElement('a');
+      blockElement.classList.add('ai-structured-action');
+      blockElement.href = getStructuredActionHref(block.action);
+      blockElement.textContent = block.label;
     }
 
     if (blockElement) {
