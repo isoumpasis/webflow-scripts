@@ -827,16 +827,10 @@ input[type='range']::-ms-thumb:hover {
     opacity 120ms ease,
     visibility 0s linear 120ms;
 }
-.ai-structured-chart__tooltip.is-active {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 120ms ease,
-    visibility 0s;
+.ai-structured-chart__tooltip-layer {
+  pointer-events: none;
 }
-.ai-structured-chart__bar:hover + .ai-structured-chart__tooltip,
-.ai-structured-chart__point:hover + .ai-structured-chart__tooltip,
-.ai-structured-chart__doughnut-segment:hover + .ai-structured-chart__tooltip {
+.ai-structured-chart__tooltip.is-active {
   opacity: 1;
   visibility: visible;
   transition:

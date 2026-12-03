@@ -5393,6 +5393,15 @@ function appendChartTooltip(svg, x, y, plotBottom, seriesName, label, value, uni
   return tooltip;
 }
 
+function bindChartTooltip(target, tooltip) {
+  target.addEventListener('pointerenter', () => {
+    tooltip.classList.add('is-active');
+  });
+  target.addEventListener('pointerleave', () => {
+    tooltip.classList.remove('is-active');
+  });
+}
+
 function renderChartBlock(block) {
   const figure = document.createElement('figure');
   figure.classList.add('ai-structured-chart');
@@ -5444,6 +5453,8 @@ function renderChartBlock(block) {
   const svgTitle = createSvgElement('title', {});
   svgTitle.textContent = `${block.title} (${block.unit})`;
   svg.appendChild(svgTitle);
+  const tooltipLayer = createSvgElement('g', {});
+  tooltipLayer.classList.add('ai-structured-chart__tooltip-layer');
 
   if (block.chartType === 'doughnut') {
     const series = block.series[0];
@@ -5509,8 +5520,8 @@ function renderChartBlock(block) {
           svg.appendChild(segment);
 
           const middleAngle = (offset + segmentLength / 2) / radius - Math.PI / 2;
-          appendChartTooltip(
-            svg,
+          const tooltip = appendChartTooltip(
+            tooltipLayer,
             centerX + Math.cos(middleAngle) * radius,
             centerY + Math.sin(middleAngle) * radius,
             238,
@@ -5519,6 +5530,7 @@ function renderChartBlock(block) {
             value,
             block.unit
           );
+          bindChartTooltip(segment, tooltip);
         }
         offset += segmentLength;
       });
@@ -5541,6 +5553,7 @@ function renderChartBlock(block) {
     unitLabel.classList.add('ai-structured-chart__doughnut-unit');
     unitLabel.textContent = block.unit;
     svg.appendChild(unitLabel);
+    svg.appendChild(tooltipLayer);
 
     figure.appendChild(svg);
     return figure;
@@ -5632,8 +5645,8 @@ function renderChartBlock(block) {
         barTitle.textContent = `${series.name}: ${block.labels[labelIndex]} ${value} ${block.unit}`;
         bar.appendChild(barTitle);
         svg.appendChild(bar);
-        appendChartTooltip(
-          svg,
+        const tooltip = appendChartTooltip(
+          tooltipLayer,
           plot.left + labelIndex * slotWidth + slotWidth / 2,
           Math.min(valueY, zeroY),
           plotBottom,
@@ -5642,6 +5655,7 @@ function renderChartBlock(block) {
           value,
           block.unit
         );
+        bindChartTooltip(bar, tooltip);
       });
     } else {
       const points = series.values.map((value, labelIndex) => ({
@@ -5685,7 +5699,7 @@ function renderChartBlock(block) {
         point.appendChild(pointTitle);
         svg.appendChild(point);
         const tooltip = appendChartTooltip(
-          svg,
+          tooltipLayer,
           chartPoint.x,
           chartPoint.y,
           plotBottom,
@@ -5699,6 +5713,8 @@ function renderChartBlock(block) {
     }
   });
 
+  svg.appendChild(tooltipLayer);
+
   let activeInteractivePoint;
   svg.addEventListener('pointermove', event => {
     const rect = svg.getBoundingClientRect();
@@ -5706,7 +5722,7 @@ function renderChartBlock(block) {
 
     const pointerX = ((event.clientX - rect.left) / rect.width) * 640;
     const pointerY = ((event.clientY - rect.top) / rect.height) * 300;
-    const hitRadius = Math.min(32, Math.max(8, (18 * 640) / rect.width));
+    const hitRadius = Math.min(48, Math.max(12, (30 * 640) / rect.width));
     let nearestPoint;
     let nearestDistance = hitRadius;
 
