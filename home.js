@@ -5205,7 +5205,14 @@ async function typeTextNodes(element, speed) {
   const textNodes = [];
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (node.parentElement && node.parentElement.closest('title')) continue;
+    if (
+      node.parentElement &&
+      node.parentElement.closest(
+        'title, .ai-structured-title, .ai-structured-summary, .ai-structured-action'
+      )
+    ) {
+      continue;
+    }
     textNodes.push({ node, text: node.textContent });
   }
 
