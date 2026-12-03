@@ -903,6 +903,81 @@ input[type='range']::-ms-thumb:hover {
   flex: none;
   fill: currentColor;
 }
+.ai-suggested-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e3edf2;
+}
+.ai-suggested-question-chip {
+  position: relative;
+  max-width: 100%;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #cfe2ed;
+  border-radius: 999px;
+  background: #f3f9fc;
+  color: #075b83;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: left;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+.ai-suggested-question-chip:hover,
+.ai-suggested-question-chip:focus-visible {
+  border-color: #79b4ce;
+  background: #e6f4fa;
+  box-shadow: 0 3px 10px rgba(15, 58, 82, 0.1);
+  transform: translateY(-1px);
+}
+.ai-suggested-question-chip:focus-visible {
+  outline: 2px solid #00679c;
+  outline-offset: 2px;
+}
+.ai-suggested-question-chip::after {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 40px));
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #123b55;
+  box-shadow: 0 4px 14px rgba(15, 58, 82, 0.2);
+  color: #fff;
+  content: attr(data-tooltip);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  text-align: left;
+  transform: translate(-50%, 0.25rem);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    visibility 0s linear 140ms;
+  visibility: hidden;
+  white-space: normal;
+}
+.ai-suggested-question-chip:hover::after,
+.ai-suggested-question-chip:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    visibility 0s;
+  visibility: visible;
+}
 @media (prefers-reduced-motion: reduce) {
   .ai-answer-txt.is-typing::after {
     animation: none;
@@ -919,7 +994,9 @@ input[type='range']::-ms-thumb:hover {
   .ai-structured-chart__line,
   .ai-structured-chart__point,
   .ai-structured-chart__doughnut-segment,
-  .ai-structured-chart__tooltip {
+  .ai-structured-chart__tooltip,
+  .ai-suggested-question-chip,
+  .ai-suggested-question-chip::after {
     transition: none;
   }
   .ai-loading-message,

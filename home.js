@@ -5208,7 +5208,7 @@ async function typeTextNodes(element, speed) {
     if (
       node.parentElement &&
       node.parentElement.closest(
-        'title, svg, .ai-structured-title, .ai-structured-summary, .ai-structured-action'
+        'title, svg, .ai-structured-title, .ai-structured-summary, .ai-structured-action, .ai-suggested-question-chip'
       )
     ) {
       continue;
@@ -5769,6 +5769,49 @@ function renderChartBlock(block) {
   return figure;
 }
 
+function renderSuggestedQuestions(suggestedQuestions, element) {
+  const chatContainer = element.closest('#chatContainer');
+  if (!chatContainer || !Array.isArray(suggestedQuestions)) return null;
+
+  const questions = suggestedQuestions
+    .filter(
+      suggestion =>
+        suggestion &&
+        typeof suggestion.label === 'string' &&
+        suggestion.label.trim() &&
+        typeof suggestion.question === 'string' &&
+        suggestion.question.trim()
+    )
+    .slice(0, 3);
+  if (!questions.length) return null;
+
+  const group = document.createElement('div');
+  group.classList.add('ai-suggested-questions');
+  group.setAttribute('aria-label', 'Προτεινόμενες ερωτήσεις');
+
+  questions.forEach(suggestion => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.classList.add('ai-suggested-question-chip');
+    chip.textContent = suggestion.label;
+    chip.title = suggestion.question;
+    chip.setAttribute('aria-label', `${suggestion.label}. ${suggestion.question}`);
+    chip.setAttribute('data-tooltip', suggestion.question);
+    chip.addEventListener('click', () => {
+      const input = document.querySelector('#aiTextArea');
+      if (!input) return;
+
+      input.value = suggestion.question;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+    group.appendChild(chip);
+  });
+
+  return group;
+}
+
 function renderStructuredAnswer(structuredAnswer, element) {
   if (!structuredAnswer || !Array.isArray(structuredAnswer.blocks)) return false;
 
@@ -6009,6 +6052,15 @@ function renderStructuredAnswer(structuredAnswer, element) {
       renderedBlockCount++;
     }
   });
+
+  const suggestedQuestions = renderSuggestedQuestions(
+    structuredAnswer.suggestedQuestions,
+    element
+  );
+  if (suggestedQuestions) {
+    fragment.appendChild(suggestedQuestions);
+    renderedBlockCount++;
+  }
 
   if (!renderedBlockCount) return false;
   element.replaceChildren(fragment);
