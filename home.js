@@ -1,6 +1,6 @@
 /* System Identification */
-// let serverUrl = 'https://lovatohellas.herokuapp.com/';
-let serverUrl = 'http://localhost:1917/';
+let serverUrl = 'https://lovatohellas.herokuapp.com/';
+// let serverUrl = 'http://localhost:1917/';
 const baseUrl = location.origin;
 const mapUrl = '/stores';
 const urlYears = serverUrl + 'vehicleDB/get/years';
@@ -5304,10 +5304,7 @@ function isValidChartBlock(block) {
   if (!isValidChart) return false;
   if (block.chartType !== 'doughnut') return true;
 
-  return (
-    block.series.length === 1 &&
-    block.series[0].values.every(value => value >= 0)
-  );
+  return block.series.length === 1 && block.series[0].values.every(value => value >= 0);
 }
 
 function getStructuredActionHref(action) {
@@ -5328,10 +5325,7 @@ function getLinkActionHref(url) {
 
   try {
     const parsedUrl = new URL(url);
-    if (
-      !['http:', 'https:'].includes(parsedUrl.protocol) ||
-      parsedUrl.pathname === '/'
-    ) {
+    if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.pathname === '/') {
       return null;
     }
     return parsedUrl.href;
@@ -5381,10 +5375,7 @@ function appendChartTooltip(svg, x, y, plotBottom, seriesName, label, value, uni
   const shorten = text => (text.length > 32 ? `${text.slice(0, 29)}…` : text);
   const firstLine = shorten(`${seriesName} · ${label}`);
   const secondLine = shorten(`${formattedValue} ${unit}`);
-  const tooltipWidth = Math.min(
-    300,
-    Math.max(firstLine.length, secondLine.length) * 8 + 28
-  );
+  const tooltipWidth = Math.min(300, Math.max(firstLine.length, secondLine.length) * 8 + 28);
   const tooltipX = Math.max(4, Math.min(x - tooltipWidth / 2, 636 - tooltipWidth));
   const tooltipY = Math.max(4, Math.min(y - 68, plotBottom - 64));
   const tooltip = createSvgElement('g', {
@@ -5587,8 +5578,7 @@ function renderChartBlock(block) {
   const dataMaxValue = values.reduce((maximum, value) => Math.max(maximum, value), 0);
   const maxValue = dataMaxValue === minValue ? minValue + 1 : dataMaxValue;
   const valueRange = maxValue - minValue;
-  const yForValue = value =>
-    plot.top + ((maxValue - value) / valueRange) * plot.height;
+  const yForValue = value => plot.top + ((maxValue - value) / valueRange) * plot.height;
   const zeroY = yForValue(0);
 
   for (let tick = 0; tick <= 4; tick++) {
@@ -6122,10 +6112,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
       typeof block.label === 'string' &&
       getStructuredActionHref(block.action)
     ) {
-      blockElement = createStructuredActionLink(
-        block.label,
-        getStructuredActionHref(block.action)
-      );
+      blockElement = createStructuredActionLink(block.label, getStructuredActionHref(block.action));
     } else if (
       block.type === 'link_action' &&
       typeof block.label === 'string' &&
