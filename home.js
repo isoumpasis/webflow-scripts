@@ -5547,6 +5547,10 @@ function renderStructuredAnswer(structuredAnswer, element) {
       block.items.every(item => typeof item === 'string')
     ) {
       blockElement = document.createElement(block.ordered ? 'ol' : 'ul');
+      blockElement.classList.add(
+        'ai-structured-list',
+        block.ordered ? 'ai-structured-list--ordered' : 'ai-structured-list--unordered'
+      );
       block.items.forEach(item => {
         const listItem = document.createElement('li');
         appendInlineMarkdown(listItem, item);

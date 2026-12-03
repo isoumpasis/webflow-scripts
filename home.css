@@ -514,6 +514,67 @@ input[type='range']::-ms-thumb:hover {
   font-size: 0.875rem;
   line-height: 1.5;
 }
+.ai-structured-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-structured-list li {
+  position: relative;
+  min-width: 0;
+  padding: 0.7rem 0.9rem 0.7rem 2.55rem;
+  border: 1px solid #dce8ee;
+  border-radius: 0.65rem;
+  background: linear-gradient(110deg, #f3f9fc, #fff 75%);
+  box-shadow: 0 2px 8px rgba(15, 58, 82, 0.05);
+  color: #334155;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+.ai-structured-list li::before {
+  position: absolute;
+  top: 50%;
+  left: 0.9rem;
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #e2f2f8;
+  color: #00679c;
+  content: '';
+  transform: translateY(-50%);
+}
+.ai-structured-list--unordered li::before {
+  width: 0.55rem;
+  height: 0.55rem;
+  left: 1.25rem;
+  background: #0787b5;
+  box-shadow: 0 0 0 0.22rem #e2f2f8;
+}
+.ai-structured-list--ordered {
+  counter-reset: ai-structured-list-item;
+}
+.ai-structured-list--ordered li {
+  counter-increment: ai-structured-list-item;
+}
+.ai-structured-list--ordered li::before {
+  background: #e2f2f8;
+  content: counter(ai-structured-list-item);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.ai-structured-list li:hover {
+  border-color: #b6d5e3;
+  box-shadow: 0 5px 12px rgba(15, 58, 82, 0.09);
+  transform: translateY(-1px);
+}
 .ai-structured-steps ol {
   padding-left: 1.5rem;
 }
@@ -740,6 +801,7 @@ input[type='range']::-ms-thumb:hover {
     transition: none;
   }
   .ai-structured-comparison__item,
+  .ai-structured-list li,
   .ai-structured-accordion summary,
   .ai-structured-accordion summary::before {
     transition: none;
