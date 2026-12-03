@@ -5262,9 +5262,9 @@ async function typeMarkdownResponse(markdown, element, speed = 40) {
 }
 
 function isValidChartBlock(block) {
-  return (
+  const isValidChart =
     typeof block.title === 'string' &&
-    ['bar', 'line'].includes(block.chartType) &&
+    ['bar', 'line', 'area', 'doughnut'].includes(block.chartType) &&
     Array.isArray(block.labels) &&
     block.labels.length > 0 &&
     block.labels.every(label => typeof label === 'string') &&
@@ -5278,7 +5278,14 @@ function isValidChartBlock(block) {
         Array.isArray(series.values) &&
         series.values.length === block.labels.length &&
         series.values.every(value => typeof value === 'number' && Number.isFinite(value))
-    )
+    );
+
+  if (!isValidChart) return false;
+  if (block.chartType !== 'doughnut') return true;
+
+  return (
+    block.series.length === 1 &&
+    block.series[0].values.every(value => value >= 0)
   );
 }
 
@@ -5399,14 +5406,29 @@ function renderChartBlock(block) {
 
   const legend = document.createElement('div');
   legend.classList.add('ai-structured-chart__legend');
-  block.series.forEach((series, index) => {
+  const legendItems =
+    block.chartType === 'doughnut'
+      ? block.labels.map((label, index) => ({
+          name: `${label} · ${new Intl.NumberFormat('el-GR', {
+            maximumFractionDigits: 2
+          }).format(block.series[0].values[index])} ${block.unit}`,
+          colorIndex: index
+        }))
+      : block.series.map((series, index) => ({
+          name: series.name,
+          colorIndex: index
+        }));
+  legendItems.forEach(itemData => {
     const item = document.createElement('div');
     const swatch = document.createElement('span');
     const label = document.createElement('span');
     item.classList.add('ai-structured-chart__legend-item');
-    swatch.classList.add('ai-structured-chart__swatch', `ai-chart-series--${index % 6}`);
+    swatch.classList.add(
+      'ai-structured-chart__swatch',
+      `ai-chart-series--${itemData.colorIndex % 6}`
+    );
     swatch.setAttribute('aria-hidden', 'true');
-    label.textContent = series.name;
+    label.textContent = itemData.name;
     item.append(swatch, label);
     legend.appendChild(item);
   });
@@ -5421,6 +5443,88 @@ function renderChartBlock(block) {
   const svgTitle = createSvgElement('title', {});
   svgTitle.textContent = `${block.title} (${block.unit})`;
   svg.appendChild(svgTitle);
+
+  if (block.chartType === 'doughnut') {
+    const series = block.series[0];
+    const total = series.values.reduce((sum, value) => sum + value, 0);
+    const formattedTotal = new Intl.NumberFormat('el-GR', {
+      maximumFractionDigits: 2
+    }).format(total);
+    svg.setAttribute('aria-label', `${block.title}: ${formattedTotal} ${block.unit}`);
+
+    const centerX = 320;
+    const centerY = 150;
+    const radius = 82;
+    const circumference = 2 * Math.PI * radius;
+    const gapSize = 3;
+    let offset = 0;
+
+    if (total === 0) {
+      const emptyRing = createSvgElement('circle', {
+        cx: centerX,
+        cy: centerY,
+        r: radius
+      });
+      emptyRing.classList.add('ai-structured-chart__doughnut-empty');
+      svg.appendChild(emptyRing);
+    } else {
+      series.values.forEach((value, index) => {
+        const segmentLength = (value / total) * circumference;
+        const visibleLength = Math.max(0, segmentLength - gapSize);
+        if (visibleLength > 0) {
+          const segment = createSvgElement('circle', {
+            cx: centerX,
+            cy: centerY,
+            r: radius,
+            'stroke-dasharray': `${visibleLength} ${circumference - visibleLength}`,
+            'stroke-dashoffset': -offset
+          });
+          segment.classList.add(
+            'ai-structured-chart__doughnut-segment',
+            `ai-chart-series--${index % 6}`
+          );
+          const segmentTitle = createSvgElement('title', {});
+          segmentTitle.textContent = `${block.labels[index]}: ${value} ${block.unit}`;
+          segment.appendChild(segmentTitle);
+          svg.appendChild(segment);
+
+          const middleAngle = (offset + segmentLength / 2) / radius - Math.PI / 2;
+          appendChartTooltip(
+            svg,
+            centerX + Math.cos(middleAngle) * radius,
+            centerY + Math.sin(middleAngle) * radius,
+            238,
+            series.name,
+            block.labels[index],
+            value,
+            block.unit
+          );
+        }
+        offset += segmentLength;
+      });
+    }
+
+    const totalLabel = createSvgElement('text', {
+      x: centerX,
+      y: centerY - 2,
+      'text-anchor': 'middle'
+    });
+    totalLabel.classList.add('ai-structured-chart__doughnut-total');
+    totalLabel.textContent = formattedTotal;
+    svg.appendChild(totalLabel);
+
+    const unitLabel = createSvgElement('text', {
+      x: centerX,
+      y: centerY + 19,
+      'text-anchor': 'middle'
+    });
+    unitLabel.classList.add('ai-structured-chart__doughnut-unit');
+    unitLabel.textContent = block.unit;
+    svg.appendChild(unitLabel);
+
+    figure.appendChild(svg);
+    return figure;
+  }
 
   const plot = { left: 58, top: 20, width: 566, height: 218 };
   const plotBottom = plot.top + plot.height;
@@ -5519,13 +5623,26 @@ function renderChartBlock(block) {
         );
       });
     } else {
-      const pathData = series.values
-        .map((value, labelIndex) => {
-          const x = plot.left + (labelIndex + 0.5) * slotWidth;
-          const y = yForValue(value);
-          return `${labelIndex === 0 ? 'M' : 'L'} ${x} ${y}`;
-        })
+      const points = series.values.map((value, labelIndex) => ({
+        x: plot.left + (labelIndex + 0.5) * slotWidth,
+        y: yForValue(value)
+      }));
+      const pathData = points
+        .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
         .join(' ');
+
+      if (block.chartType === 'area') {
+        const areaPathData = [
+          `M ${points[0].x} ${zeroY}`,
+          ...points.map(point => `L ${point.x} ${point.y}`),
+          `L ${points[points.length - 1].x} ${zeroY}`,
+          'Z'
+        ].join(' ');
+        const area = createSvgElement('path', { d: areaPathData });
+        area.classList.add('ai-structured-chart__area', seriesClass);
+        svg.appendChild(area);
+      }
+
       const line = createSvgElement('path', { d: pathData });
       line.classList.add('ai-structured-chart__line', seriesClass);
       const lineTitle = createSvgElement('title', {});

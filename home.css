@@ -739,6 +739,11 @@ input[type='range']::-ms-thumb:hover {
   filter: brightness(0.88) drop-shadow(0 2px 3px rgba(15, 58, 82, 0.3));
   transform: scale(1.05);
 }
+.ai-structured-chart__area {
+  fill: var(--ai-chart-color);
+  opacity: 0.18;
+  pointer-events: none;
+}
 .ai-structured-chart__line {
   fill: none;
   stroke: var(--ai-chart-color);
@@ -770,6 +775,34 @@ input[type='range']::-ms-thumb:hover {
   filter: drop-shadow(0 2px 4px rgba(15, 58, 82, 0.35));
   transform: scale(1.5);
 }
+.ai-structured-chart__doughnut-segment {
+  fill: none;
+  stroke: var(--ai-chart-color);
+  stroke-width: 52;
+  stroke-linecap: butt;
+  cursor: pointer;
+  transition:
+    filter 150ms ease,
+    stroke-width 150ms ease;
+}
+.ai-structured-chart__doughnut-segment:hover {
+  filter: drop-shadow(0 2px 5px rgba(15, 58, 82, 0.35));
+  stroke-width: 60;
+}
+.ai-structured-chart__doughnut-empty {
+  fill: none;
+  stroke: #e6eef3;
+  stroke-width: 52;
+}
+.ai-structured-chart__doughnut-total {
+  fill: #123b55;
+  font-size: 25px;
+  font-weight: 700;
+}
+.ai-structured-chart__doughnut-unit {
+  fill: #64748b;
+  font-size: 12px;
+}
 .ai-structured-chart__tooltip {
   opacity: 0;
   pointer-events: none;
@@ -779,7 +812,8 @@ input[type='range']::-ms-thumb:hover {
     visibility 0s linear 120ms;
 }
 .ai-structured-chart__bar:hover + .ai-structured-chart__tooltip,
-.ai-structured-chart__point:hover + .ai-structured-chart__tooltip {
+.ai-structured-chart__point:hover + .ai-structured-chart__tooltip,
+.ai-structured-chart__doughnut-segment:hover + .ai-structured-chart__tooltip {
   opacity: 1;
   visibility: visible;
   transition:
@@ -864,8 +898,10 @@ input[type='range']::-ms-thumb:hover {
   .ai-structured-accordion summary,
   .ai-structured-accordion summary::before,
   .ai-structured-chart__bar,
+  .ai-structured-chart__area,
   .ai-structured-chart__line,
   .ai-structured-chart__point,
+  .ai-structured-chart__doughnut-segment,
   .ai-structured-chart__tooltip {
     transition: none;
   }
