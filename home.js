@@ -5208,7 +5208,7 @@ async function typeTextNodes(element, speed) {
     if (
       node.parentElement &&
       node.parentElement.closest(
-        'title, .ai-structured-title, .ai-structured-summary, .ai-structured-action'
+        'title, svg, .ai-structured-title, .ai-structured-summary, .ai-structured-action'
       )
     ) {
       continue;
@@ -5346,6 +5346,45 @@ function createStructuredActionLink(label, href, external = false) {
   return link;
 }
 
+function appendChartTooltip(svg, x, y, plotBottom, seriesName, label, value, unit) {
+  const formattedValue = new Intl.NumberFormat('el-GR', {
+    maximumFractionDigits: 2
+  }).format(value);
+  const shorten = text => (text.length > 34 ? `${text.slice(0, 31)}…` : text);
+  const firstLine = shorten(`${seriesName} · ${label}`);
+  const secondLine = shorten(`${formattedValue} ${unit}`);
+  const tooltipWidth = Math.min(
+    250,
+    Math.max(firstLine.length, secondLine.length) * 6.2 + 24
+  );
+  const tooltipX = Math.max(4, Math.min(x - tooltipWidth / 2, 636 - tooltipWidth));
+  const tooltipY = Math.max(4, Math.min(y - 58, plotBottom - 52));
+  const tooltip = createSvgElement('g', {
+    transform: `translate(${tooltipX} ${tooltipY})`,
+    'aria-hidden': 'true'
+  });
+  tooltip.classList.add('ai-structured-chart__tooltip');
+
+  const background = createSvgElement('rect', {
+    width: tooltipWidth,
+    height: 48,
+    rx: 8
+  });
+  background.classList.add('ai-structured-chart__tooltip-background');
+  tooltip.appendChild(background);
+
+  const title = createSvgElement('text', { x: 12, y: 19 });
+  title.classList.add('ai-structured-chart__tooltip-title');
+  title.textContent = firstLine;
+  tooltip.appendChild(title);
+
+  const detail = createSvgElement('text', { x: 12, y: 37 });
+  detail.classList.add('ai-structured-chart__tooltip-value');
+  detail.textContent = secondLine;
+  tooltip.appendChild(detail);
+  svg.appendChild(tooltip);
+}
+
 function renderChartBlock(block) {
   const figure = document.createElement('figure');
   figure.classList.add('ai-structured-chart');
@@ -5468,6 +5507,16 @@ function renderChartBlock(block) {
         barTitle.textContent = `${series.name}: ${block.labels[labelIndex]} ${value} ${block.unit}`;
         bar.appendChild(barTitle);
         svg.appendChild(bar);
+        appendChartTooltip(
+          svg,
+          plot.left + labelIndex * slotWidth + slotWidth / 2,
+          Math.min(valueY, zeroY),
+          plotBottom,
+          series.name,
+          block.labels[labelIndex],
+          value,
+          block.unit
+        );
       });
     } else {
       const pathData = series.values
@@ -5479,6 +5528,9 @@ function renderChartBlock(block) {
         .join(' ');
       const line = createSvgElement('path', { d: pathData });
       line.classList.add('ai-structured-chart__line', seriesClass);
+      const lineTitle = createSvgElement('title', {});
+      lineTitle.textContent = series.name;
+      line.appendChild(lineTitle);
       svg.appendChild(line);
 
       series.values.forEach((value, labelIndex) => {
@@ -5492,6 +5544,16 @@ function renderChartBlock(block) {
         pointTitle.textContent = `${series.name}: ${block.labels[labelIndex]} ${value} ${block.unit}`;
         point.appendChild(pointTitle);
         svg.appendChild(point);
+        appendChartTooltip(
+          svg,
+          plot.left + (labelIndex + 0.5) * slotWidth,
+          yForValue(value),
+          plotBottom,
+          series.name,
+          block.labels[labelIndex],
+          value,
+          block.unit
+        );
       });
     }
   });

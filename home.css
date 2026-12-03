@@ -727,6 +727,17 @@ input[type='range']::-ms-thumb:hover {
 }
 .ai-structured-chart__bar {
   fill: var(--ai-chart-color);
+  cursor: crosshair;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    filter 150ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+.ai-structured-chart__bar:hover {
+  filter: brightness(0.88) drop-shadow(0 2px 3px rgba(15, 58, 82, 0.3));
+  transform: scale(1.05);
 }
 .ai-structured-chart__line {
   fill: none;
@@ -734,11 +745,59 @@ input[type='range']::-ms-thumb:hover {
   stroke-width: 3;
   stroke-linejoin: round;
   stroke-linecap: round;
+  cursor: crosshair;
+  transition:
+    filter 150ms ease,
+    stroke-width 150ms ease;
+}
+.ai-structured-chart__line:hover {
+  filter: drop-shadow(0 2px 3px rgba(15, 58, 82, 0.35));
+  stroke-width: 5;
 }
 .ai-structured-chart__point {
   fill: var(--ai-chart-color);
   stroke: #fff;
   stroke-width: 2;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    filter 150ms ease,
+    r 150ms ease,
+    transform 150ms ease;
+}
+.ai-structured-chart__point:hover {
+  filter: drop-shadow(0 2px 4px rgba(15, 58, 82, 0.35));
+  transform: scale(1.5);
+}
+.ai-structured-chart__tooltip {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease,
+    visibility 0s linear 120ms;
+}
+.ai-structured-chart__bar:hover + .ai-structured-chart__tooltip,
+.ai-structured-chart__point:hover + .ai-structured-chart__tooltip {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 120ms ease,
+    visibility 0s;
+}
+.ai-structured-chart__tooltip-background {
+  fill: #123b55;
+  filter: drop-shadow(0 3px 6px rgba(15, 58, 82, 0.25));
+}
+.ai-structured-chart__tooltip-title {
+  fill: #c6e7f4;
+  font-size: 11px;
+}
+.ai-structured-chart__tooltip-value {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 700;
 }
 .ai-chart-series--0 {
   --ai-chart-color: #2563eb;
@@ -803,7 +862,11 @@ input[type='range']::-ms-thumb:hover {
   .ai-structured-comparison__item,
   .ai-structured-list li,
   .ai-structured-accordion summary,
-  .ai-structured-accordion summary::before {
+  .ai-structured-accordion summary::before,
+  .ai-structured-chart__bar,
+  .ai-structured-chart__line,
+  .ai-structured-chart__point,
+  .ai-structured-chart__tooltip {
     transition: none;
   }
   .ai-loading-message,
