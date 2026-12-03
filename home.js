@@ -5085,6 +5085,9 @@ function trigger_not_convertible_form_submit() {
 /* Ai */
 const MAX_AI_QUESTION_LENGTH = 4000;
 let aiChatHistory = [];
+let aiSuggestedQuestionsContainer;
+let aiSuggestedQuestionTooltip;
+let activeAiSuggestedQuestionChip;
 
 let aiConversationId = sessionStorage.getItem('aiConvId');
 
@@ -5147,6 +5150,23 @@ function initAiSidebar() {
 function initAiSearchBar() {
   const aiTextArea = document.querySelector('#aiTextArea');
   const aiSendBtn = document.querySelector('#aiSendBtn');
+  const composer = aiSendBtn.closest('form') || aiTextArea.parentElement;
+  aiSuggestedQuestionsContainer = document.createElement('div');
+  aiSuggestedQuestionsContainer.classList.add('ai-suggested-questions');
+  aiSuggestedQuestionsContainer.setAttribute('role', 'group');
+  aiSuggestedQuestionsContainer.setAttribute('aria-label', 'Προτεινόμενες ερωτήσεις');
+  aiSuggestedQuestionsContainer.hidden = true;
+  composer.parentElement.insertBefore(aiSuggestedQuestionsContainer, composer);
+
+  aiSuggestedQuestionTooltip = document.createElement('div');
+  aiSuggestedQuestionTooltip.id = 'aiSuggestedQuestionTooltip';
+  aiSuggestedQuestionTooltip.classList.add('ai-suggested-question-tooltip');
+  aiSuggestedQuestionTooltip.setAttribute('role', 'tooltip');
+  document.body.appendChild(aiSuggestedQuestionTooltip);
+
+  window.addEventListener('resize', positionAiSuggestedQuestionTooltip);
+  window.addEventListener('scroll', positionAiSuggestedQuestionTooltip, true);
+
   aiTextArea.maxLength = MAX_AI_QUESTION_LENGTH;
   aiSendBtn.classList.remove('active');
 
@@ -5173,6 +5193,7 @@ function initAiSearchBar() {
   aiSendBtn.addEventListener('click', async () => {
     const question = aiTextArea.value.trim().slice(0, MAX_AI_QUESTION_LENGTH);
     if (!question) return;
+    clearSuggestedQuestions();
     aiSendBtn.classList.remove('active');
     aiTextArea.value = '';
     await submitAiQuestion(question);
@@ -5769,9 +5790,67 @@ function renderChartBlock(block) {
   return figure;
 }
 
-function renderSuggestedQuestions(suggestedQuestions, element) {
-  const chatContainer = element.closest('#chatContainer');
-  if (!chatContainer || !Array.isArray(suggestedQuestions)) return null;
+function positionAiSuggestedQuestionTooltip() {
+  if (!activeAiSuggestedQuestionChip || !aiSuggestedQuestionTooltip) return;
+
+  const sidebar = document.querySelector('#aiSidebar');
+  if (!sidebar) return;
+
+  const sidebarRect = sidebar.getBoundingClientRect();
+  const viewportLeft = Math.max(8, sidebarRect.left + 8);
+  const viewportRight = Math.min(window.innerWidth - 8, sidebarRect.right - 8);
+  const availableWidth = Math.max(0, viewportRight - viewportLeft);
+  aiSuggestedQuestionTooltip.style.maxWidth = `${Math.min(320, availableWidth)}px`;
+  aiSuggestedQuestionTooltip.style.display = 'block';
+
+  const chipRect = activeAiSuggestedQuestionChip.getBoundingClientRect();
+  const tooltipRect = aiSuggestedQuestionTooltip.getBoundingClientRect();
+  const left = Math.min(
+    Math.max(chipRect.left + (chipRect.width - tooltipRect.width) / 2, viewportLeft),
+    viewportRight - tooltipRect.width
+  );
+  const preferredTop = chipRect.top - tooltipRect.height - 8;
+  const top =
+    preferredTop >= 8
+      ? preferredTop
+      : Math.min(chipRect.bottom + 8, window.innerHeight - tooltipRect.height - 8);
+
+  aiSuggestedQuestionTooltip.style.left = `${Math.max(8, left)}px`;
+  aiSuggestedQuestionTooltip.style.top = `${Math.max(8, top)}px`;
+}
+
+function showAiSuggestedQuestionTooltip(chip) {
+  if (!aiSuggestedQuestionTooltip) return;
+  activeAiSuggestedQuestionChip = chip;
+  aiSuggestedQuestionTooltip.textContent = chip.dataset.tooltip;
+  aiSuggestedQuestionTooltip.classList.add('is-visible');
+  aiSuggestedQuestionTooltip.style.visibility = 'visible';
+  chip.setAttribute('aria-describedby', aiSuggestedQuestionTooltip.id);
+  positionAiSuggestedQuestionTooltip();
+}
+
+function hideAiSuggestedQuestionTooltip(chip) {
+  if (!aiSuggestedQuestionTooltip || activeAiSuggestedQuestionChip !== chip) return;
+  activeAiSuggestedQuestionChip = null;
+  aiSuggestedQuestionTooltip.classList.remove('is-visible');
+  aiSuggestedQuestionTooltip.style.display = 'none';
+  aiSuggestedQuestionTooltip.style.visibility = 'hidden';
+  chip.removeAttribute('aria-describedby');
+}
+
+function clearSuggestedQuestions() {
+  if (!aiSuggestedQuestionsContainer) return;
+  aiSuggestedQuestionsContainer.replaceChildren();
+  aiSuggestedQuestionsContainer.hidden = true;
+  if (activeAiSuggestedQuestionChip) {
+    hideAiSuggestedQuestionTooltip(activeAiSuggestedQuestionChip);
+  }
+}
+
+function renderSuggestedQuestions(suggestedQuestions, answerElement) {
+  if (!answerElement.closest('#chatContainer')) return;
+  clearSuggestedQuestions();
+  if (!aiSuggestedQuestionsContainer || !Array.isArray(suggestedQuestions)) return;
 
   const questions = suggestedQuestions
     .filter(
@@ -5783,20 +5862,28 @@ function renderSuggestedQuestions(suggestedQuestions, element) {
         suggestion.question.trim()
     )
     .slice(0, 3);
-  if (!questions.length) return null;
+  if (!questions.length) return;
 
-  const group = document.createElement('div');
-  group.classList.add('ai-suggested-questions');
-  group.setAttribute('aria-label', 'Προτεινόμενες ερωτήσεις');
+  const title = document.createElement('span');
+  title.classList.add('ai-suggested-questions__title');
+  title.textContent = 'Προτεινόμενες ερωτήσεις';
+  aiSuggestedQuestionsContainer.appendChild(title);
 
   questions.forEach(suggestion => {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.classList.add('ai-suggested-question-chip');
     chip.textContent = suggestion.label;
-    chip.title = suggestion.question;
     chip.setAttribute('aria-label', `${suggestion.label}. ${suggestion.question}`);
-    chip.setAttribute('data-tooltip', suggestion.question);
+    chip.dataset.tooltip = suggestion.question;
+    chip.addEventListener('pointerenter', () => showAiSuggestedQuestionTooltip(chip));
+    chip.addEventListener('pointerleave', () => {
+      if (!chip.matches(':focus')) hideAiSuggestedQuestionTooltip(chip);
+    });
+    chip.addEventListener('focus', () => showAiSuggestedQuestionTooltip(chip));
+    chip.addEventListener('blur', () => {
+      if (!chip.matches(':hover')) hideAiSuggestedQuestionTooltip(chip);
+    });
     chip.addEventListener('click', () => {
       const input = document.querySelector('#aiTextArea');
       if (!input) return;
@@ -5806,10 +5893,10 @@ function renderSuggestedQuestions(suggestedQuestions, element) {
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
     });
-    group.appendChild(chip);
+    aiSuggestedQuestionsContainer.appendChild(chip);
   });
 
-  return group;
+  aiSuggestedQuestionsContainer.hidden = false;
 }
 
 function renderStructuredAnswer(structuredAnswer, element) {
@@ -6053,14 +6140,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
     }
   });
 
-  const suggestedQuestions = renderSuggestedQuestions(
-    structuredAnswer.suggestedQuestions,
-    element
-  );
-  if (suggestedQuestions) {
-    fragment.appendChild(suggestedQuestions);
-    renderedBlockCount++;
-  }
+  renderSuggestedQuestions(structuredAnswer.suggestedQuestions, element);
 
   if (!renderedBlockCount) return false;
   element.replaceChildren(fragment);
@@ -6283,6 +6363,7 @@ function showAiAnswer(answer, loading, structuredAnswer) {
   if (hasStructuredAnswer) {
     typeTextNodes(aiAnswerTxt, 20);
   } else {
+    if (aiAnswerTxt.closest('#chatContainer')) clearSuggestedQuestions();
     typeMarkdownResponse(answer, aiAnswerTxt, 20);
   }
 }

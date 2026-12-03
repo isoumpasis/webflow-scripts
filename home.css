@@ -906,13 +906,24 @@ input[type='range']::-ms-thumb:hover {
 .ai-suggested-questions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #e3edf2;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  box-sizing: border-box;
+  background: #fff;
+}
+.ai-suggested-questions[hidden] {
+  display: none;
+}
+.ai-suggested-questions__title {
+  flex-basis: 100%;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .ai-suggested-question-chip {
-  position: relative;
   max-width: 100%;
   padding: 0.45rem 0.75rem;
   border: 1px solid #cfe2ed;
@@ -941,42 +952,32 @@ input[type='range']::-ms-thumb:hover {
   outline: 2px solid #00679c;
   outline-offset: 2px;
 }
-.ai-suggested-question-chip::after {
-  position: absolute;
-  z-index: 20;
-  bottom: calc(100% + 0.5rem);
-  left: 50%;
+.ai-suggested-question-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  display: none;
   width: max-content;
-  max-width: min(320px, calc(100vw - 40px));
+  box-sizing: border-box;
   padding: 0.55rem 0.75rem;
   border-radius: 0.5rem;
   background: #123b55;
   box-shadow: 0 4px 14px rgba(15, 58, 82, 0.2);
   color: #fff;
-  content: attr(data-tooltip);
   font-size: 0.8rem;
   font-weight: 400;
   line-height: 1.45;
   opacity: 0;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   pointer-events: none;
   text-align: left;
-  transform: translate(-50%, 0.25rem);
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease,
-    visibility 0s linear 140ms;
+  overflow-wrap: anywhere;
+  transition: opacity 140ms ease;
   visibility: hidden;
   white-space: normal;
 }
-.ai-suggested-question-chip:hover::after,
-.ai-suggested-question-chip:focus-visible::after {
+.ai-suggested-question-tooltip.is-visible {
   opacity: 1;
-  transform: translate(-50%, 0);
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease,
-    visibility 0s;
-  visibility: visible;
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-answer-txt.is-typing::after {
@@ -996,7 +997,7 @@ input[type='range']::-ms-thumb:hover {
   .ai-structured-chart__doughnut-segment,
   .ai-structured-chart__tooltip,
   .ai-suggested-question-chip,
-  .ai-suggested-question-chip::after {
+  .ai-suggested-question-tooltip {
     transition: none;
   }
   .ai-loading-message,
