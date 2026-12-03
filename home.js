@@ -5295,12 +5295,55 @@ function getStructuredActionHref(action) {
   }
 }
 
+function getLinkActionHref(url) {
+  if (typeof url !== 'string') return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (
+      !['http:', 'https:'].includes(parsedUrl.protocol) ||
+      parsedUrl.pathname === '/'
+    ) {
+      return null;
+    }
+    return parsedUrl.href;
+  } catch (error) {
+    return null;
+  }
+}
+
 function createSvgElement(tagName, attributes) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tagName);
   Object.entries(attributes).forEach(([name, value]) => {
     element.setAttribute(name, String(value));
   });
   return element;
+}
+
+function createStructuredActionLink(label, href, external = false) {
+  const link = document.createElement('a');
+  link.classList.add('ai-structured-action');
+  link.href = href;
+  if (external) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+
+  const icon = createSvgElement('svg', {
+    viewBox: '0 0 20 24',
+    'aria-hidden': 'true',
+    focusable: 'false'
+  });
+  icon.classList.add('ai-structured-action__icon');
+  icon.appendChild(
+    createSvgElement('path', {
+      d: 'M4 2.5v16l4.2-4.1 3.1 6 2.1-1.1-3.1-6h6.2L4 2.5z'
+    })
+  );
+  const labelElement = document.createElement('span');
+  labelElement.textContent = label;
+  link.append(icon, labelElement);
+  return link;
 }
 
 function renderChartBlock(block) {
@@ -5676,22 +5719,16 @@ function renderStructuredAnswer(structuredAnswer, element) {
       typeof block.label === 'string' &&
       getStructuredActionHref(block.action)
     ) {
-      blockElement = document.createElement('a');
-      blockElement.classList.add('ai-structured-action');
-      blockElement.href = getStructuredActionHref(block.action);
-      const icon = createSvgElement('svg', {
-        viewBox: '0 0 20 24',
-        'aria-hidden': 'true',
-        focusable: 'false'
-      });
-      icon.classList.add('ai-structured-action__icon');
-      const cursor = createSvgElement('path', {
-        d: 'M4 2.5v16l4.2-4.1 3.1 6 2.1-1.1-3.1-6h6.2L4 2.5z'
-      });
-      icon.appendChild(cursor);
-      const label = document.createElement('span');
-      label.textContent = block.label;
-      blockElement.append(icon, label);
+      blockElement = createStructuredActionLink(
+        block.label,
+        getStructuredActionHref(block.action)
+      );
+    } else if (
+      block.type === 'link_action' &&
+      typeof block.label === 'string' &&
+      getLinkActionHref(block.url)
+    ) {
+      blockElement = createStructuredActionLink(block.label, getLinkActionHref(block.url), true);
     }
 
     if (blockElement) {
