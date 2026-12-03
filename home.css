@@ -755,9 +755,10 @@ input[type='range']::-ms-thumb:hover {
     filter 150ms ease,
     stroke-width 150ms ease;
 }
-.ai-structured-chart__line:hover {
+.ai-structured-chart__line:hover,
+.ai-structured-chart__line.is-active {
   filter: drop-shadow(0 2px 3px rgba(15, 58, 82, 0.35));
-  stroke-width: 5;
+  stroke-width: 5.5;
 }
 .ai-structured-chart__point {
   fill: var(--ai-chart-color);
@@ -771,16 +772,21 @@ input[type='range']::-ms-thumb:hover {
     r 150ms ease,
     transform 150ms ease;
 }
-.ai-structured-chart__point:hover {
+.ai-structured-chart__point:hover,
+.ai-structured-chart__point.is-active {
   filter: drop-shadow(0 2px 4px rgba(15, 58, 82, 0.35));
-  transform: scale(1.5);
+  transform: scale(1.7);
+}
+.ai-structured-chart__area.is-active {
+  opacity: 0.28;
 }
 .ai-structured-chart__doughnut-segment {
   fill: none;
   stroke: var(--ai-chart-color);
   stroke-width: 52;
-  stroke-linecap: butt;
+  stroke-linecap: round;
   cursor: pointer;
+  filter: drop-shadow(0 3px 3px rgba(15, 58, 82, 0.18));
   transition:
     filter 150ms ease,
     stroke-width 150ms ease;
@@ -788,6 +794,16 @@ input[type='range']::-ms-thumb:hover {
 .ai-structured-chart__doughnut-segment:hover {
   filter: drop-shadow(0 2px 5px rgba(15, 58, 82, 0.35));
   stroke-width: 60;
+}
+.ai-structured-chart__doughnut-depth {
+  fill: none;
+  stroke: #123b55;
+  stroke-width: 56;
+  opacity: 0.3;
+}
+.ai-structured-chart__doughnut-center {
+  fill: #fff;
+  filter: drop-shadow(0 1px 3px rgba(15, 58, 82, 0.18));
 }
 .ai-structured-chart__doughnut-empty {
   fill: none;
@@ -811,6 +827,13 @@ input[type='range']::-ms-thumb:hover {
     opacity 120ms ease,
     visibility 0s linear 120ms;
 }
+.ai-structured-chart__tooltip.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 120ms ease,
+    visibility 0s;
+}
 .ai-structured-chart__bar:hover + .ai-structured-chart__tooltip,
 .ai-structured-chart__point:hover + .ai-structured-chart__tooltip,
 .ai-structured-chart__doughnut-segment:hover + .ai-structured-chart__tooltip {
@@ -826,11 +849,11 @@ input[type='range']::-ms-thumb:hover {
 }
 .ai-structured-chart__tooltip-title {
   fill: #c6e7f4;
-  font-size: 11px;
+  font-size: 16px;
 }
 .ai-structured-chart__tooltip-value {
   fill: #fff;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 700;
 }
 .ai-chart-series--0 {

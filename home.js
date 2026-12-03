@@ -5357,15 +5357,15 @@ function appendChartTooltip(svg, x, y, plotBottom, seriesName, label, value, uni
   const formattedValue = new Intl.NumberFormat('el-GR', {
     maximumFractionDigits: 2
   }).format(value);
-  const shorten = text => (text.length > 34 ? `${text.slice(0, 31)}…` : text);
+  const shorten = text => (text.length > 32 ? `${text.slice(0, 29)}…` : text);
   const firstLine = shorten(`${seriesName} · ${label}`);
   const secondLine = shorten(`${formattedValue} ${unit}`);
   const tooltipWidth = Math.min(
-    250,
-    Math.max(firstLine.length, secondLine.length) * 6.2 + 24
+    300,
+    Math.max(firstLine.length, secondLine.length) * 8 + 28
   );
   const tooltipX = Math.max(4, Math.min(x - tooltipWidth / 2, 636 - tooltipWidth));
-  const tooltipY = Math.max(4, Math.min(y - 58, plotBottom - 52));
+  const tooltipY = Math.max(4, Math.min(y - 68, plotBottom - 64));
   const tooltip = createSvgElement('g', {
     transform: `translate(${tooltipX} ${tooltipY})`,
     'aria-hidden': 'true'
@@ -5374,22 +5374,23 @@ function appendChartTooltip(svg, x, y, plotBottom, seriesName, label, value, uni
 
   const background = createSvgElement('rect', {
     width: tooltipWidth,
-    height: 48,
-    rx: 8
+    height: 60,
+    rx: 9
   });
   background.classList.add('ai-structured-chart__tooltip-background');
   tooltip.appendChild(background);
 
-  const title = createSvgElement('text', { x: 12, y: 19 });
+  const title = createSvgElement('text', { x: 14, y: 23 });
   title.classList.add('ai-structured-chart__tooltip-title');
   title.textContent = firstLine;
   tooltip.appendChild(title);
 
-  const detail = createSvgElement('text', { x: 12, y: 37 });
+  const detail = createSvgElement('text', { x: 14, y: 47 });
   detail.classList.add('ai-structured-chart__tooltip-value');
   detail.textContent = secondLine;
   tooltip.appendChild(detail);
   svg.appendChild(tooltip);
+  return tooltip;
 }
 
 function renderChartBlock(block) {
@@ -5458,6 +5459,25 @@ function renderChartBlock(block) {
     const circumference = 2 * Math.PI * radius;
     const gapSize = 3;
     let offset = 0;
+
+    if (total > 0) {
+      const depthRing = createSvgElement('circle', {
+        cx: centerX,
+        cy: centerY,
+        r: radius,
+        transform: 'translate(0 7)'
+      });
+      depthRing.classList.add('ai-structured-chart__doughnut-depth');
+      svg.appendChild(depthRing);
+    }
+
+    const centerDisc = createSvgElement('circle', {
+      cx: centerX,
+      cy: centerY,
+      r: 53
+    });
+    centerDisc.classList.add('ai-structured-chart__doughnut-center');
+    svg.appendChild(centerDisc);
 
     if (total === 0) {
       const emptyRing = createSvgElement('circle', {
@@ -5589,6 +5609,7 @@ function renderChartBlock(block) {
     svg.appendChild(labelElement);
   });
 
+  const interactivePoints = [];
   block.series.forEach((series, seriesIndex) => {
     const seriesClass = `ai-chart-series--${seriesIndex % 6}`;
     if (block.chartType === 'bar') {
@@ -5630,6 +5651,7 @@ function renderChartBlock(block) {
       const pathData = points
         .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
         .join(' ');
+      let area;
 
       if (block.chartType === 'area') {
         const areaPathData = [
@@ -5638,7 +5660,7 @@ function renderChartBlock(block) {
           `L ${points[points.length - 1].x} ${zeroY}`,
           'Z'
         ].join(' ');
-        const area = createSvgElement('path', { d: areaPathData });
+        area = createSvgElement('path', { d: areaPathData });
         area.classList.add('ai-structured-chart__area', seriesClass);
         svg.appendChild(area);
       }
@@ -5651,9 +5673,10 @@ function renderChartBlock(block) {
       svg.appendChild(line);
 
       series.values.forEach((value, labelIndex) => {
+        const chartPoint = points[labelIndex];
         const point = createSvgElement('circle', {
-          cx: plot.left + (labelIndex + 0.5) * slotWidth,
-          cy: yForValue(value),
+          cx: chartPoint.x,
+          cy: chartPoint.y,
           r: 4
         });
         point.classList.add('ai-structured-chart__point', seriesClass);
@@ -5661,18 +5684,69 @@ function renderChartBlock(block) {
         pointTitle.textContent = `${series.name}: ${block.labels[labelIndex]} ${value} ${block.unit}`;
         point.appendChild(pointTitle);
         svg.appendChild(point);
-        appendChartTooltip(
+        const tooltip = appendChartTooltip(
           svg,
-          plot.left + (labelIndex + 0.5) * slotWidth,
-          yForValue(value),
+          chartPoint.x,
+          chartPoint.y,
           plotBottom,
           series.name,
           block.labels[labelIndex],
           value,
           block.unit
         );
+        interactivePoints.push({ x: chartPoint.x, y: chartPoint.y, point, tooltip, line, area });
       });
     }
+  });
+
+  let activeInteractivePoint;
+  svg.addEventListener('pointermove', event => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const pointerX = ((event.clientX - rect.left) / rect.width) * 640;
+    const pointerY = ((event.clientY - rect.top) / rect.height) * 300;
+    const hitRadius = Math.min(32, Math.max(8, (18 * 640) / rect.width));
+    let nearestPoint;
+    let nearestDistance = hitRadius;
+
+    interactivePoints.forEach(chartPoint => {
+      const distance = Math.hypot(chartPoint.x - pointerX, chartPoint.y - pointerY);
+      if (distance < nearestDistance) {
+        nearestPoint = chartPoint;
+        nearestDistance = distance;
+      }
+    });
+
+    if (nearestPoint === activeInteractivePoint) return;
+    if (activeInteractivePoint) {
+      activeInteractivePoint.point.classList.remove('is-active');
+      activeInteractivePoint.tooltip.classList.remove('is-active');
+      activeInteractivePoint.line.classList.remove('is-active');
+      if (activeInteractivePoint.area) {
+        activeInteractivePoint.area.classList.remove('is-active');
+      }
+    }
+
+    activeInteractivePoint = nearestPoint;
+    if (activeInteractivePoint) {
+      activeInteractivePoint.point.classList.add('is-active');
+      activeInteractivePoint.tooltip.classList.add('is-active');
+      activeInteractivePoint.line.classList.add('is-active');
+      if (activeInteractivePoint.area) {
+        activeInteractivePoint.area.classList.add('is-active');
+      }
+    }
+  });
+  svg.addEventListener('pointerleave', () => {
+    if (!activeInteractivePoint) return;
+    activeInteractivePoint.point.classList.remove('is-active');
+    activeInteractivePoint.tooltip.classList.remove('is-active');
+    activeInteractivePoint.line.classList.remove('is-active');
+    if (activeInteractivePoint.area) {
+      activeInteractivePoint.area.classList.remove('is-active');
+    }
+    activeInteractivePoint = null;
   });
 
   figure.appendChild(svg);
