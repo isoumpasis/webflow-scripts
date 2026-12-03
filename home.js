@@ -5679,7 +5679,19 @@ function renderStructuredAnswer(structuredAnswer, element) {
       blockElement = document.createElement('a');
       blockElement.classList.add('ai-structured-action');
       blockElement.href = getStructuredActionHref(block.action);
-      blockElement.textContent = block.label;
+      const icon = createSvgElement('svg', {
+        viewBox: '0 0 20 24',
+        'aria-hidden': 'true',
+        focusable: 'false'
+      });
+      icon.classList.add('ai-structured-action__icon');
+      const cursor = createSvgElement('path', {
+        d: 'M4 2.5v16l4.2-4.1 3.1 6 2.1-1.1-3.1-6h6.2L4 2.5z'
+      });
+      icon.appendChild(cursor);
+      const label = document.createElement('span');
+      label.textContent = block.label;
+      blockElement.append(icon, label);
     }
 
     if (blockElement) {
