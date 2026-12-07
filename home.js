@@ -5157,7 +5157,7 @@ function initAiSearchBar() {
     container.addEventListener('click', event => {
       if (
         event.target.closest(
-          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body, .ai-image-lightbox, .ai-partner-card__hover-zone'
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body, .ai-image-lightbox'
         )
       ) {
         return;
@@ -6089,34 +6089,34 @@ function renderPartnerCarousel(images, partnerName) {
   carousel.appendChild(viewport);
 
   if (slides.length > 1) {
+    const controls = document.createElement('div');
+    controls.classList.add('ai-partner-card__carousel-controls');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Χειριστήρια φωτογραφιών');
+
+    const previousButton = document.createElement('button');
+    previousButton.type = 'button';
+    previousButton.classList.add('ai-partner-card__carousel-button');
+    previousButton.setAttribute('aria-label', 'Προηγούμενη φωτογραφία');
+    previousButton.textContent = '‹';
+
     const status = document.createElement('span');
     status.classList.add('ai-partner-card__carousel-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
+
+    const nextButton = document.createElement('button');
+    nextButton.type = 'button';
+    nextButton.classList.add('ai-partner-card__carousel-button');
+    nextButton.setAttribute('aria-label', 'Επόμενη φωτογραφία');
+    nextButton.textContent = '›';
+    controls.append(previousButton, nextButton);
+
     viewport.setAttribute('role', 'group');
     viewport.setAttribute(
       'aria-label',
       'Φωτογραφίες. Χρησιμοποίησε τα αριστερά και δεξιά βέλη για αλλαγή.'
     );
-
-    const previousZone = document.createElement('span');
-    previousZone.classList.add(
-      'ai-partner-card__hover-zone',
-      'ai-partner-card__hover-zone--previous'
-    );
-    previousZone.setAttribute('aria-hidden', 'true');
-    const previousIcon = document.createElement('span');
-    previousIcon.classList.add('ai-partner-card__hover-icon');
-    previousIcon.textContent = '‹';
-    previousZone.appendChild(previousIcon);
-
-    const nextZone = document.createElement('span');
-    nextZone.classList.add('ai-partner-card__hover-zone', 'ai-partner-card__hover-zone--next');
-    nextZone.setAttribute('aria-hidden', 'true');
-    const nextIcon = document.createElement('span');
-    nextIcon.classList.add('ai-partner-card__hover-icon');
-    nextIcon.textContent = '›';
-    nextZone.appendChild(nextIcon);
 
     let activeSlide = 0;
     const updateCarousel = nextIndex => {
@@ -6127,12 +6127,8 @@ function renderPartnerCarousel(images, partnerName) {
       status.textContent = `${activeSlide + 1} / ${slides.length}`;
     };
 
-    previousZone.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse') updateCarousel(activeSlide - 1);
-    });
-    nextZone.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse') updateCarousel(activeSlide + 1);
-    });
+    previousButton.addEventListener('click', () => updateCarousel(activeSlide - 1));
+    nextButton.addEventListener('click', () => updateCarousel(activeSlide + 1));
     viewport.tabIndex = 0;
     viewport.addEventListener('keydown', event => {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -6174,7 +6170,8 @@ function renderPartnerCarousel(images, partnerName) {
     );
 
     updateCarousel(0);
-    viewport.append(previousZone, nextZone, status);
+    viewport.appendChild(controls);
+    carousel.appendChild(status);
   }
 
   return carousel;
