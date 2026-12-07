@@ -5150,6 +5150,28 @@ function initAiSidebar() {
 function initAiSearchBar() {
   const aiTextArea = document.querySelector('#aiTextArea');
   const aiSendBtn = document.querySelector('#aiSendBtn');
+  document.querySelectorAll('.ai-container').forEach(container => {
+    container.addEventListener('click', event => {
+      if (
+        event.target.closest(
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question'
+        )
+      ) {
+        return;
+      }
+
+      const aiSidebar = document.querySelector('#aiSidebar');
+      if (aiSidebar && !aiSidebar.classList.contains('is_open')) {
+        aiSidebar.classList.add('is_open');
+      }
+
+      requestAnimationFrame(() => {
+        aiTextArea.focus();
+        aiTextArea.setSelectionRange(aiTextArea.value.length, aiTextArea.value.length);
+      });
+    });
+  });
+
   const composer = aiSendBtn.closest('form') || aiTextArea.parentElement;
   aiSuggestedQuestionsContainer = document.createElement('div');
   aiSuggestedQuestionsContainer.classList.add('ai-suggested-questions');
