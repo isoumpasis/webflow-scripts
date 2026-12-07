@@ -282,13 +282,16 @@ input[type='range']::-ms-thumb:hover {
     transform: scale(0.8);
   }
 }
-.ai-answer-txt.is-answer-revealing {
-  animation: ai-answer-fade-in 0.42s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+.ai-answer-block--pending {
+  display: none !important;
 }
-@keyframes ai-answer-fade-in {
+.ai-answer-block--revealing {
+  animation: ai-answer-block-fade-in 0.65s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+@keyframes ai-answer-block-fade-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -1000,7 +1003,7 @@ input[type='range']::-ms-thumb:hover {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-answer-txt.is-answer-revealing {
+  .ai-answer-block--revealing {
     animation: none;
   }
   .ai-structured-action {

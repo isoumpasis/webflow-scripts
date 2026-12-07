@@ -2107,7 +2107,9 @@ function showResults(fetchedModelObj) {
     ) &&
     !suggestedContainer.classList.contains('not-convertible-form-container')
   ) {
-    askAiOnStep1('Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο;');
+    askAiOnStep1(
+      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο; Απάντησε μου χωρίς φωτογραφίες.'
+    );
   }
 }
 
@@ -5292,24 +5294,51 @@ function renderMarkdownResponse(markdown, element) {
   element.replaceChildren(template.content);
 }
 
-function revealAiAnswer(element) {
-  element.classList.remove('is-answer-revealing');
-  void element.offsetWidth;
-  element.classList.add('is-answer-revealing');
+function waitForAiAnswerBlockAnimation(element) {
+  return new Promise(resolve => {
+    let timeoutId;
+    const finish = () => {
+      clearTimeout(timeoutId);
+      resolve();
+    };
+
+    element.addEventListener('animationend', finish, { once: true });
+    timeoutId = setTimeout(finish, 800);
+  });
+}
+
+async function revealAiAnswerBlocks(element) {
+  const blocks = Array.from(element.children);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  blocks.forEach(block => block.classList.add('ai-answer-block--pending'));
+
+  for (const [index, block] of blocks.entries()) {
+    block.classList.remove('ai-answer-block--pending');
+    block.classList.add('ai-answer-block--revealing');
+    if (index > 0 && element.closest('#chatContainer')) scrollAiChatToBottom();
+    await waitForAiAnswerBlockAnimation(block);
+  }
+}
+
+function scrollAiChatToBottom() {
+  const chatBody = document.querySelector('.ai-chat-body');
+  if (!chatBody) return;
+
+  requestAnimationFrame(() => {
+    chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+  });
 }
 
 function scrollAiChatToLatestAnswer(answerElement) {
   const chatBody = document.querySelector('.ai-chat-body');
   if (!chatBody || !answerElement.closest('#chatContainer')) return;
 
-  const scrollToBottom = () => {
-    chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
-  };
-  requestAnimationFrame(scrollToBottom);
+  scrollAiChatToBottom();
 
   answerElement.querySelectorAll('img').forEach(image => {
     if (image.complete) return;
-    image.addEventListener('load', () => requestAnimationFrame(scrollToBottom), { once: true });
+    image.addEventListener('load', scrollAiChatToBottom, { once: true });
   });
 }
 
@@ -6436,7 +6465,7 @@ function showAiAnswer(answer, loading, structuredAnswer) {
     if (aiAnswerTxt.closest('#chatContainer')) clearSuggestedQuestions();
     renderMarkdownResponse(answer, aiAnswerTxt);
   }
-  revealAiAnswer(aiAnswerTxt);
+  revealAiAnswerBlocks(aiAnswerTxt);
   scrollAiChatToLatestAnswer(aiAnswerTxt);
 }
 
