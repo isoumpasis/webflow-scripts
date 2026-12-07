@@ -5261,7 +5261,7 @@ function appendInlineMarkdown(element, markdown) {
   element.appendChild(template.content);
 }
 
-async function typeTextNodes(element, speed) {
+async function typeTextNodes(element, speed, shouldAutoScroll) {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const textNodes = [];
   while (walker.nextNode()) {
@@ -5285,6 +5285,11 @@ async function typeTextNodes(element, speed) {
   });
   element.classList.add('is-typing');
   const chatBody = document.querySelector('.ai-chat-body');
+  const shouldFollowChat =
+    typeof shouldAutoScroll === 'boolean'
+      ? shouldAutoScroll
+      : chatBody &&
+        chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight <= 120;
 
   try {
     for (const { node, text } of textNodes) {
@@ -5292,7 +5297,7 @@ async function typeTextNodes(element, speed) {
       for (const segment of segments) {
         node.appendData(segment);
         if (!/^\s+$/.test(segment)) {
-          if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
+          if (chatBody && shouldFollowChat) chatBody.scrollTop = chatBody.scrollHeight;
           const pause = /[.!?…]$/.test(segment) ? speed * 3 : speed;
           await new Promise(resolve => setTimeout(resolve, pause));
         }
@@ -5300,6 +5305,26 @@ async function typeTextNodes(element, speed) {
     }
   } finally {
     element.classList.remove('is-typing');
+  }
+}
+
+async function typeStructuredAnswer(element, speed = 20) {
+  const blocks = Array.from(element.children);
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) return;
+
+  blocks.forEach(block => block.classList.add('ai-answer-block--pending'));
+
+  for (const block of blocks) {
+    const chatBody = document.querySelector('.ai-chat-body');
+    const shouldAutoScroll =
+      chatBody &&
+      chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight <= 120;
+
+    block.classList.remove('ai-answer-block--pending');
+    block.classList.add('ai-answer-block--revealing');
+    await typeTextNodes(block, speed, shouldAutoScroll);
+    await new Promise(resolve => setTimeout(resolve, 120));
   }
 }
 
@@ -6455,7 +6480,7 @@ function showAiAnswer(answer, loading, structuredAnswer) {
   aiAnswerTxt.removeAttribute('aria-live');
   const hasStructuredAnswer = renderStructuredAnswer(structuredAnswer, aiAnswerTxt);
   if (hasStructuredAnswer) {
-    typeTextNodes(aiAnswerTxt, 20);
+    typeStructuredAnswer(aiAnswerTxt, 20);
   } else {
     if (aiAnswerTxt.closest('#chatContainer')) clearSuggestedQuestions();
     typeMarkdownResponse(answer, aiAnswerTxt, 20);
