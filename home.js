@@ -5336,7 +5336,7 @@ function scrollAiChatToLatestAnswer(answerElement) {
 
   scrollAiChatToBottom();
 
-  answerElement.querySelectorAll('img').forEach(image => {
+  answerElement.querySelectorAll('img:not(.ai-image-lightbox__image)').forEach(image => {
     if (image.complete) return;
     image.addEventListener('load', scrollAiChatToBottom, { once: true });
   });
@@ -5908,6 +5908,7 @@ function renderStructuredImage(block) {
   fullImage.classList.add('ai-image-lightbox__image');
   fullImage.src = imageUrl;
   fullImage.alt = block.alt;
+  fullImage.loading = 'lazy';
   fullImage.decoding = 'async';
   fullImage.referrerPolicy = 'no-referrer';
 
@@ -5927,6 +5928,227 @@ function renderStructuredImage(block) {
   figure.appendChild(dialog);
 
   return figure;
+}
+
+function getPartnerWebsiteHref(website) {
+  if (typeof website !== 'string' || !website.trim()) return null;
+
+  try {
+    const parsedUrl = new URL(website);
+    if (
+      !['http:', 'https:'].includes(parsedUrl.protocol) ||
+      !parsedUrl.hostname ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      return null;
+    }
+    return parsedUrl.href;
+  } catch (error) {
+    return null;
+  }
+}
+
+function getPartnerPhoneHref(phone) {
+  if (typeof phone !== 'string' || !/^\+?[\d\s().-]+$/.test(phone.trim())) return null;
+
+  const phoneNumber = phone.trim().replace(/[^\d+]/g, '');
+  return /\d/.test(phoneNumber) ? `tel:${phoneNumber}` : null;
+}
+
+function getPartnerEmailHref(email) {
+  if (typeof email !== 'string' || !/^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(email.trim())) {
+    return null;
+  }
+  return `mailto:${email.trim()}`;
+}
+
+function appendPartnerDetail(container, label, value, href, external = false) {
+  if (!value.trim()) return;
+
+  const detail = document.createElement('div');
+  detail.classList.add('ai-partner-card__detail');
+
+  const labelElement = document.createElement('span');
+  labelElement.classList.add('ai-partner-card__detail-label');
+  labelElement.textContent = label;
+
+  const valueElement = document.createElement(href ? 'a' : 'span');
+  valueElement.classList.add('ai-partner-card__detail-value');
+  valueElement.textContent = value;
+  if (href) {
+    valueElement.href = href;
+    if (external) {
+      valueElement.target = '_blank';
+      valueElement.rel = 'noopener noreferrer';
+    }
+  }
+
+  detail.append(labelElement, valueElement);
+  container.appendChild(detail);
+}
+
+function renderPartnerCarousel(images, partnerName) {
+  const slides = images
+    .map(image => {
+      if (
+        !image ||
+        typeof image.url !== 'string' ||
+        typeof image.alt !== 'string' ||
+        typeof image.caption !== 'string'
+      ) {
+        return null;
+      }
+
+      const imageUrl = getPublicHttpsImageUrl(image.url);
+      if (!imageUrl) return null;
+      return { url: imageUrl, alt: image.alt, caption: image.caption };
+    })
+    .filter(Boolean)
+    .map((image, index, validImages) => {
+      const slide = renderStructuredImage(image);
+      if (!slide) return null;
+      slide.classList.add('ai-partner-card__slide');
+      slide.setAttribute('role', 'group');
+      slide.setAttribute('aria-label', `Φωτογραφία ${index + 1} από ${validImages.length}`);
+      slide.hidden = index !== 0;
+      return slide;
+    })
+    .filter(Boolean);
+
+  if (!slides.length) return null;
+
+  const carousel = document.createElement('section');
+  carousel.classList.add('ai-partner-card__carousel');
+  carousel.setAttribute('role', 'region');
+  carousel.setAttribute('aria-label', `Φωτογραφίες συνεργάτη ${partnerName}`);
+
+  const viewport = document.createElement('div');
+  viewport.classList.add('ai-partner-card__carousel-viewport');
+  slides.forEach(slide => viewport.appendChild(slide));
+  carousel.appendChild(viewport);
+
+  if (slides.length > 1) {
+    const controls = document.createElement('div');
+    controls.classList.add('ai-partner-card__carousel-controls');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Χειριστήρια φωτογραφιών');
+
+    const previousButton = document.createElement('button');
+    previousButton.type = 'button';
+    previousButton.classList.add('ai-partner-card__carousel-button');
+    previousButton.setAttribute('aria-label', 'Προηγούμενη φωτογραφία');
+    previousButton.textContent = '‹';
+
+    const status = document.createElement('span');
+    status.classList.add('ai-partner-card__carousel-status');
+    status.setAttribute('aria-live', 'polite');
+
+    const nextButton = document.createElement('button');
+    nextButton.type = 'button';
+    nextButton.classList.add('ai-partner-card__carousel-button');
+    nextButton.setAttribute('aria-label', 'Επόμενη φωτογραφία');
+    nextButton.textContent = '›';
+
+    let activeSlide = 0;
+    const updateCarousel = nextIndex => {
+      activeSlide = nextIndex;
+      slides.forEach((slide, index) => {
+        slide.hidden = index !== activeSlide;
+      });
+      status.textContent = `${activeSlide + 1} / ${slides.length}`;
+      previousButton.disabled = activeSlide === 0;
+      nextButton.disabled = activeSlide === slides.length - 1;
+    };
+
+    previousButton.addEventListener('click', () => updateCarousel(activeSlide - 1));
+    nextButton.addEventListener('click', () => updateCarousel(activeSlide + 1));
+    updateCarousel(0);
+    controls.append(previousButton, status, nextButton);
+    carousel.appendChild(controls);
+  }
+
+  return carousel;
+}
+
+function renderPartnerCard(block) {
+  if (
+    typeof block.pinId !== 'string' ||
+    !block.pinId.trim() ||
+    typeof block.name !== 'string' ||
+    !block.name.trim() ||
+    typeof block.address !== 'string' ||
+    typeof block.region !== 'string' ||
+    typeof block.phone !== 'string' ||
+    typeof block.website !== 'string' ||
+    typeof block.email !== 'string' ||
+    typeof block.isStarred !== 'boolean' ||
+    !Array.isArray(block.services) ||
+    !block.services.every(service => typeof service === 'string') ||
+    !Array.isArray(block.images)
+  ) {
+    return null;
+  }
+
+  const card = document.createElement('article');
+  card.classList.add('ai-partner-card');
+  card.dataset.pinId = block.pinId;
+
+  const header = document.createElement('header');
+  header.classList.add('ai-partner-card__header');
+
+  const name = document.createElement('h3');
+  name.classList.add('ai-partner-card__name');
+  name.textContent = block.name;
+  header.appendChild(name);
+
+  if (block.isStarred) {
+    const starred = document.createElement('span');
+    starred.classList.add('ai-partner-card__starred');
+    starred.textContent = '★ Αγαπημένος';
+    header.appendChild(starred);
+  }
+  card.appendChild(header);
+
+  const details = document.createElement('div');
+  details.classList.add('ai-partner-card__details');
+  appendPartnerDetail(details, 'Διεύθυνση', block.address);
+  appendPartnerDetail(details, 'Περιοχή', block.region);
+  appendPartnerDetail(details, 'Τηλέφωνο', block.phone, getPartnerPhoneHref(block.phone));
+  appendPartnerDetail(
+    details,
+    'Ιστότοπος',
+    block.website,
+    getPartnerWebsiteHref(block.website),
+    true
+  );
+  appendPartnerDetail(details, 'Email', block.email, getPartnerEmailHref(block.email));
+  if (details.childElementCount) card.appendChild(details);
+
+  const services = block.services.map(service => service.trim()).filter(Boolean);
+  if (services.length) {
+    const serviceSection = document.createElement('div');
+    serviceSection.classList.add('ai-partner-card__services');
+
+    const serviceTitle = document.createElement('h4');
+    serviceTitle.textContent = 'Υπηρεσίες';
+
+    const serviceList = document.createElement('ul');
+    serviceList.classList.add('ai-partner-card__service-list');
+    services.forEach(service => {
+      const serviceItem = document.createElement('li');
+      serviceItem.textContent = service;
+      serviceList.appendChild(serviceItem);
+    });
+
+    serviceSection.append(serviceTitle, serviceList);
+    card.appendChild(serviceSection);
+  }
+
+  const carousel = renderPartnerCarousel(block.images, block.name);
+  if (carousel) card.appendChild(carousel);
+
+  return card;
 }
 
 function positionAiSuggestedQuestionTooltip() {
@@ -6256,6 +6478,8 @@ function renderStructuredAnswer(structuredAnswer, element) {
       blockElement.append(title, text);
     } else if (block.type === 'chart' && isValidChartBlock(block)) {
       blockElement = renderChartBlock(block);
+    } else if (block.type === 'partner_card') {
+      blockElement = renderPartnerCard(block);
     } else if (
       block.type === 'image' &&
       typeof block.url === 'string' &&
