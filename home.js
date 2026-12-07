@@ -6022,25 +6022,27 @@ function getPartnerEmailHref(email) {
 function appendPartnerDetail(container, label, value, href, external = false) {
   if (!value.trim()) return;
 
-  const detail = document.createElement('div');
-  detail.classList.add('ai-partner-card__detail');
+  const detail = document.createElement(href ? 'a' : 'div');
+  detail.classList.add('ai-partner-card__contact');
 
   const labelElement = document.createElement('span');
-  labelElement.classList.add('ai-partner-card__detail-label');
+  labelElement.classList.add('ai-partner-card__contact-label');
   labelElement.textContent = label;
 
-  const valueElement = document.createElement(href ? 'a' : 'span');
-  valueElement.classList.add('ai-partner-card__detail-value');
+  const valueElement = document.createElement('span');
+  valueElement.classList.add('ai-partner-card__contact-value');
   valueElement.textContent = value;
+  detail.append(labelElement, valueElement);
+
   if (href) {
-    valueElement.href = href;
+    detail.href = href;
+    detail.setAttribute('aria-label', `${label}: ${value}`);
     if (external) {
-      valueElement.target = '_blank';
-      valueElement.rel = 'noopener noreferrer';
+      detail.target = '_blank';
+      detail.rel = 'noopener noreferrer';
     }
   }
 
-  detail.append(labelElement, valueElement);
   container.appendChild(detail);
 }
 
@@ -6163,25 +6165,33 @@ function renderPartnerCard(block) {
   if (block.isStarred) {
     const starred = document.createElement('span');
     starred.classList.add('ai-partner-card__starred');
-    starred.textContent = '★ Αγαπημένος';
+    starred.setAttribute('aria-label', 'Αγαπημένος συνεργάτης');
+    starred.title = 'Αγαπημένος συνεργάτης';
+    starred.textContent = '★';
     header.appendChild(starred);
   }
   card.appendChild(header);
 
-  const details = document.createElement('div');
-  details.classList.add('ai-partner-card__details');
-  appendPartnerDetail(details, 'Διεύθυνση', block.address);
-  appendPartnerDetail(details, 'Περιοχή', block.region);
-  appendPartnerDetail(details, 'Τηλέφωνο', block.phone, getPartnerPhoneHref(block.phone));
+  const location = [block.address.trim(), block.region.trim()].filter(Boolean).join(' · ');
+  if (location) {
+    const locationElement = document.createElement('p');
+    locationElement.classList.add('ai-partner-card__location');
+    locationElement.textContent = location;
+    card.appendChild(locationElement);
+  }
+
+  const contacts = document.createElement('div');
+  contacts.classList.add('ai-partner-card__contacts');
+  appendPartnerDetail(contacts, 'Τηλέφωνο', block.phone, getPartnerPhoneHref(block.phone));
   appendPartnerDetail(
-    details,
+    contacts,
     'Ιστότοπος',
     block.website,
     getPartnerWebsiteHref(block.website),
     true
   );
-  appendPartnerDetail(details, 'Email', block.email, getPartnerEmailHref(block.email));
-  if (details.childElementCount) card.appendChild(details);
+  appendPartnerDetail(contacts, 'Email', block.email, getPartnerEmailHref(block.email));
+  if (contacts.childElementCount) card.appendChild(contacts);
 
   const services = block.services.map(service => service.trim()).filter(Boolean);
   if (services.length) {
