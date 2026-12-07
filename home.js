@@ -5337,8 +5337,22 @@ function scrollAiChatToLatestAnswer(answerElement) {
   scrollAiChatToBottom();
 
   answerElement.querySelectorAll('img:not(.ai-image-lightbox__image)').forEach(image => {
-    if (image.complete) return;
-    image.addEventListener('load', scrollAiChatToBottom, { once: true });
+    if (
+      image.complete ||
+      image.closest('.ai-answer-block--pending, .ai-partner-card__slide[hidden]')
+    ) {
+      return;
+    }
+
+    image.addEventListener(
+      'load',
+      () => {
+        if (!image.closest('.ai-answer-block--pending, .ai-partner-card__slide[hidden]')) {
+          scrollAiChatToBottom();
+        }
+      },
+      { once: true }
+    );
   });
 }
 
@@ -5934,7 +5948,15 @@ function getPartnerWebsiteHref(website) {
   if (typeof website !== 'string' || !website.trim()) return null;
 
   try {
-    const parsedUrl = new URL(website);
+    const trimmedWebsite = website.trim();
+    if (/^[\\/]/.test(trimmedWebsite) || /^[a-z][a-z\d+.-]*:\/\//i.test(trimmedWebsite)) {
+      if (!/^https?:\/\//i.test(trimmedWebsite)) return null;
+    }
+
+    const websiteUrl = /^https?:\/\//i.test(trimmedWebsite)
+      ? trimmedWebsite
+      : `https://${trimmedWebsite}`;
+    const parsedUrl = new URL(websiteUrl);
     if (
       !['http:', 'https:'].includes(parsedUrl.protocol) ||
       !parsedUrl.hostname ||
