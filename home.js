@@ -5128,6 +5128,7 @@ function initAiSidebar() {
     if (aiSidebar.classList.contains('is_open')) {
       const chatBody = document.querySelector('.ai-chat-body');
       chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+      focusAiQuestionInput();
     }
   });
   aiCloseSidebarBtn.addEventListener('click', () => {
@@ -5160,15 +5161,7 @@ function initAiSearchBar() {
         return;
       }
 
-      const aiSidebar = document.querySelector('#aiSidebar');
-      if (aiSidebar && !aiSidebar.classList.contains('is_open')) {
-        aiSidebar.classList.add('is_open');
-      }
-
-      requestAnimationFrame(() => {
-        aiTextArea.focus();
-        aiTextArea.setSelectionRange(aiTextArea.value.length, aiTextArea.value.length);
-      });
+      focusAiQuestionInput();
     });
   });
 
@@ -5220,6 +5213,31 @@ function initAiSearchBar() {
     aiTextArea.value = '';
     await submitAiQuestion(question);
   });
+}
+
+function focusAiQuestionInput() {
+  const aiTextArea = document.querySelector('#aiTextArea');
+  const aiSidebar = document.querySelector('#aiSidebar');
+  if (!aiTextArea) return;
+
+  if (aiSidebar && !aiSidebar.classList.contains('is_open')) {
+    aiSidebar.classList.add('is_open');
+  }
+
+  requestAnimationFrame(() => {
+    aiTextArea.focus();
+    aiTextArea.setSelectionRange(aiTextArea.value.length, aiTextArea.value.length);
+  });
+}
+
+function setAiQuestionInput(question, focus = false) {
+  const aiTextArea = document.querySelector('#aiTextArea');
+  if (!aiTextArea) return;
+
+  aiTextArea.value = question;
+  aiTextArea.dispatchEvent(new Event('input', { bubbles: true }));
+  aiTextArea.setSelectionRange(aiTextArea.value.length, aiTextArea.value.length);
+  if (focus) aiTextArea.focus();
 }
 
 function appendInlineMarkdown(element, markdown) {
@@ -5888,22 +5906,22 @@ function renderSuggestedQuestions(suggestedQuestions, answerElement) {
     chip.textContent = suggestion.label;
     chip.setAttribute('aria-label', `${suggestion.label}. ${suggestion.question}`);
     chip.dataset.tooltip = suggestion.question;
-    chip.addEventListener('pointerenter', () => showAiSuggestedQuestionTooltip(chip));
+    chip.addEventListener('pointerenter', () => {
+      setAiQuestionInput(suggestion.question);
+      showAiSuggestedQuestionTooltip(chip);
+    });
     chip.addEventListener('pointerleave', () => {
       if (!chip.matches(':focus')) hideAiSuggestedQuestionTooltip(chip);
     });
-    chip.addEventListener('focus', () => showAiSuggestedQuestionTooltip(chip));
+    chip.addEventListener('focus', () => {
+      setAiQuestionInput(suggestion.question);
+      showAiSuggestedQuestionTooltip(chip);
+    });
     chip.addEventListener('blur', () => {
       if (!chip.matches(':hover')) hideAiSuggestedQuestionTooltip(chip);
     });
     chip.addEventListener('click', () => {
-      const input = document.querySelector('#aiTextArea');
-      if (!input) return;
-
-      input.value = suggestion.question;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
+      setAiQuestionInput(suggestion.question, true);
     });
     aiSuggestedQuestionsContainer.appendChild(chip);
   });
@@ -6210,6 +6228,7 @@ function getAiUserSelections() {
 
 async function submitAiQuestion(question) {
   showAiQuestion(question);
+  focusAiQuestionInput();
   const loading = await showAiLoading();
   const response = await askAiQuestion(question);
   showAiAnswer(response.answer, loading, response.structuredAnswer);
