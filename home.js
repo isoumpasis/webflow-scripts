@@ -5157,7 +5157,7 @@ function initAiSearchBar() {
     container.addEventListener('click', event => {
       if (
         event.target.closest(
-          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body, .ai-image-lightbox'
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body, .ai-image-lightbox, .ai-partner-card__hover-zone'
         )
       ) {
         return;
@@ -6089,43 +6089,92 @@ function renderPartnerCarousel(images, partnerName) {
   carousel.appendChild(viewport);
 
   if (slides.length > 1) {
-    const controls = document.createElement('div');
-    controls.classList.add('ai-partner-card__carousel-controls');
-    controls.setAttribute('role', 'group');
-    controls.setAttribute('aria-label', 'Χειριστήρια φωτογραφιών');
-
-    const previousButton = document.createElement('button');
-    previousButton.type = 'button';
-    previousButton.classList.add('ai-partner-card__carousel-button');
-    previousButton.setAttribute('aria-label', 'Προηγούμενη φωτογραφία');
-    previousButton.textContent = '‹';
-
     const status = document.createElement('span');
     status.classList.add('ai-partner-card__carousel-status');
+    status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
+    viewport.setAttribute('role', 'group');
+    viewport.setAttribute(
+      'aria-label',
+      'Φωτογραφίες. Χρησιμοποίησε τα αριστερά και δεξιά βέλη για αλλαγή.'
+    );
 
-    const nextButton = document.createElement('button');
-    nextButton.type = 'button';
-    nextButton.classList.add('ai-partner-card__carousel-button');
-    nextButton.setAttribute('aria-label', 'Επόμενη φωτογραφία');
-    nextButton.textContent = '›';
+    const previousZone = document.createElement('span');
+    previousZone.classList.add(
+      'ai-partner-card__hover-zone',
+      'ai-partner-card__hover-zone--previous'
+    );
+    previousZone.setAttribute('aria-hidden', 'true');
+    const previousIcon = document.createElement('span');
+    previousIcon.classList.add('ai-partner-card__hover-icon');
+    previousIcon.textContent = '‹';
+    previousZone.appendChild(previousIcon);
+
+    const nextZone = document.createElement('span');
+    nextZone.classList.add('ai-partner-card__hover-zone', 'ai-partner-card__hover-zone--next');
+    nextZone.setAttribute('aria-hidden', 'true');
+    const nextIcon = document.createElement('span');
+    nextIcon.classList.add('ai-partner-card__hover-icon');
+    nextIcon.textContent = '›';
+    nextZone.appendChild(nextIcon);
 
     let activeSlide = 0;
     const updateCarousel = nextIndex => {
-      activeSlide = nextIndex;
+      activeSlide = (nextIndex + slides.length) % slides.length;
       slides.forEach((slide, index) => {
         slide.hidden = index !== activeSlide;
       });
       status.textContent = `${activeSlide + 1} / ${slides.length}`;
-      previousButton.disabled = activeSlide === 0;
-      nextButton.disabled = activeSlide === slides.length - 1;
     };
 
-    previousButton.addEventListener('click', () => updateCarousel(activeSlide - 1));
-    nextButton.addEventListener('click', () => updateCarousel(activeSlide + 1));
+    previousZone.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') updateCarousel(activeSlide - 1);
+    });
+    nextZone.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') updateCarousel(activeSlide + 1);
+    });
+    viewport.tabIndex = 0;
+    viewport.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        updateCarousel(activeSlide + (event.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
+
+    let touchStartX = null;
+    let suppressClick = false;
+    viewport.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse') touchStartX = event.clientX;
+    });
+    viewport.addEventListener('pointerup', event => {
+      if (touchStartX === null) return;
+
+      const swipeDistance = event.clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(swipeDistance) < 45) return;
+
+      updateCarousel(activeSlide + (swipeDistance < 0 ? 1 : -1));
+      suppressClick = true;
+      setTimeout(() => {
+        suppressClick = false;
+      }, 0);
+    });
+    viewport.addEventListener('pointercancel', () => {
+      touchStartX = null;
+    });
+    viewport.addEventListener(
+      'click',
+      event => {
+        if (!suppressClick) return;
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick = false;
+      },
+      true
+    );
+
     updateCarousel(0);
-    controls.append(previousButton, status, nextButton);
-    carousel.appendChild(controls);
+    viewport.append(previousZone, nextZone, status);
   }
 
   return carousel;
@@ -6306,14 +6355,12 @@ function renderSuggestedQuestions(suggestedQuestions, answerElement) {
     chip.setAttribute('aria-label', `${suggestion.label}. ${suggestion.question}`);
     chip.dataset.tooltip = suggestion.question;
     chip.addEventListener('pointerenter', () => {
-      setAiQuestionInput(suggestion.question);
       showAiSuggestedQuestionTooltip(chip);
     });
     chip.addEventListener('pointerleave', () => {
       if (!chip.matches(':focus')) hideAiSuggestedQuestionTooltip(chip);
     });
     chip.addEventListener('focus', () => {
-      setAiQuestionInput(suggestion.question);
       showAiSuggestedQuestionTooltip(chip);
     });
     chip.addEventListener('blur', () => {
