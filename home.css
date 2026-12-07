@@ -282,14 +282,18 @@ input[type='range']::-ms-thumb:hover {
     transform: scale(0.8);
   }
 }
-.ai-answer-txt.is-typing::after {
-  content: '';
-  display: inline-block;
-  height: 1em;
-  margin-left: 3px;
-  border-left: 2px solid currentColor;
-  vertical-align: text-bottom;
-  animation: ai-typing-cursor 0.8s steps(2, start) infinite;
+.ai-answer-txt.is-answer-revealing {
+  animation: ai-answer-fade-in 0.42s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+@keyframes ai-answer-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .ai-loading-message {
   display: inline-block;
@@ -318,11 +322,6 @@ input[type='range']::-ms-thumb:hover {
 }
 .ai-loading-dots span:nth-child(3) {
   animation-delay: 0.3s;
-}
-@keyframes ai-typing-cursor {
-  to {
-    visibility: hidden;
-  }
 }
 @keyframes ai-loading-dot {
   0%,
@@ -686,12 +685,6 @@ input[type='range']::-ms-thumb:hover {
   margin-bottom: 0.5rem;
   font-weight: 600;
 }
-.ai-answer-block--pending {
-  display: none !important;
-}
-.ai-answer-block--revealing {
-  animation: ai-answer-block-reveal 0.28s ease-out both;
-}
 .ai-structured-image {
   margin: 1rem 0;
   overflow: hidden;
@@ -707,34 +700,11 @@ input[type='range']::-ms-thumb:hover {
   object-fit: contain;
   background: #fff;
 }
-.ai-structured-image.ai-answer-block--revealing .ai-structured-image__img {
-  animation: ai-structured-image-reveal 0.5s ease-out both;
-}
 .ai-structured-image figcaption {
   padding: 0.65rem 0.85rem;
   color: #526476;
   font-size: 0.875rem;
   line-height: 1.45;
-}
-@keyframes ai-answer-block-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes ai-structured-image-reveal {
-  from {
-    opacity: 0;
-    transform: scale(1.025);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 .ai-structured-chart__unit {
   font-size: 0.875rem;
@@ -1030,11 +1000,7 @@ input[type='range']::-ms-thumb:hover {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-answer-block--revealing,
-  .ai-structured-image.ai-answer-block--revealing .ai-structured-image__img {
-    animation: none;
-  }
-  .ai-answer-txt.is-typing::after {
+  .ai-answer-txt.is-answer-revealing {
     animation: none;
   }
   .ai-structured-action {

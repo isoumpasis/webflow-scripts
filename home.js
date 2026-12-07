@@ -5261,74 +5261,7 @@ function appendInlineMarkdown(element, markdown) {
   element.appendChild(template.content);
 }
 
-async function typeTextNodes(element, speed, shouldAutoScroll) {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  const textNodes = [];
-  while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (
-      node.parentElement &&
-      node.parentElement.closest(
-        'title, svg, .ai-structured-title, .ai-structured-summary, .ai-structured-action, .ai-suggested-question-chip'
-      )
-    ) {
-      continue;
-    }
-    textNodes.push({ node, text: node.textContent });
-  }
-
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) return;
-
-  textNodes.forEach(({ node }) => {
-    node.textContent = '';
-  });
-  element.classList.add('is-typing');
-  const chatBody = document.querySelector('.ai-chat-body');
-  const shouldFollowChat =
-    typeof shouldAutoScroll === 'boolean'
-      ? shouldAutoScroll
-      : chatBody &&
-        chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight <= 120;
-
-  try {
-    for (const { node, text } of textNodes) {
-      const segments = text.match(/\s+|\S+/g) || [];
-      for (const segment of segments) {
-        node.appendData(segment);
-        if (!/^\s+$/.test(segment)) {
-          if (chatBody && shouldFollowChat) chatBody.scrollTop = chatBody.scrollHeight;
-          const pause = /[.!?…]$/.test(segment) ? speed * 3 : speed;
-          await new Promise(resolve => setTimeout(resolve, pause));
-        }
-      }
-    }
-  } finally {
-    element.classList.remove('is-typing');
-  }
-}
-
-async function typeStructuredAnswer(element, speed = 20) {
-  const blocks = Array.from(element.children);
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) return;
-
-  blocks.forEach(block => block.classList.add('ai-answer-block--pending'));
-
-  for (const block of blocks) {
-    const chatBody = document.querySelector('.ai-chat-body');
-    const shouldAutoScroll =
-      chatBody &&
-      chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight <= 120;
-
-    block.classList.remove('ai-answer-block--pending');
-    block.classList.add('ai-answer-block--revealing');
-    await typeTextNodes(block, speed, shouldAutoScroll);
-    await new Promise(resolve => setTimeout(resolve, 120));
-  }
-}
-
-async function typeMarkdownResponse(markdown, element, speed = 40) {
+function renderMarkdownResponse(markdown, element) {
   const template = document.createElement('template');
   template.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
 
@@ -5357,7 +5290,12 @@ async function typeMarkdownResponse(markdown, element, speed = 40) {
   });
 
   element.replaceChildren(template.content);
-  await typeTextNodes(element, speed);
+}
+
+function revealAiAnswer(element) {
+  element.classList.remove('is-answer-revealing');
+  void element.offsetWidth;
+  element.classList.add('is-answer-revealing');
 }
 
 function isValidChartBlock(block) {
@@ -6479,12 +6417,11 @@ function showAiAnswer(answer, loading, structuredAnswer) {
   aiAnswerTxt.removeAttribute('role');
   aiAnswerTxt.removeAttribute('aria-live');
   const hasStructuredAnswer = renderStructuredAnswer(structuredAnswer, aiAnswerTxt);
-  if (hasStructuredAnswer) {
-    typeStructuredAnswer(aiAnswerTxt, 20);
-  } else {
+  if (!hasStructuredAnswer) {
     if (aiAnswerTxt.closest('#chatContainer')) clearSuggestedQuestions();
-    typeMarkdownResponse(answer, aiAnswerTxt, 20);
+    renderMarkdownResponse(answer, aiAnswerTxt);
   }
+  revealAiAnswer(aiAnswerTxt);
 }
 
 document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
