@@ -5318,6 +5318,19 @@ async function typeMarkdownResponse(markdown, element, speed = 40) {
     }
   });
 
+  template.content.querySelectorAll('img[src]').forEach(image => {
+    const imageUrl = getPublicHttpsImageUrl(image.getAttribute('src'));
+    if (!imageUrl) {
+      image.remove();
+      return;
+    }
+
+    image.src = imageUrl;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+  });
+
   element.replaceChildren(template.content);
   await typeTextNodes(element, speed);
 }
@@ -5820,6 +5833,52 @@ function renderChartBlock(block) {
   return figure;
 }
 
+function getPublicHttpsImageUrl(url) {
+  if (typeof url !== 'string') return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (
+      parsedUrl.protocol !== 'https:' ||
+      !parsedUrl.hostname ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      return null;
+    }
+    return parsedUrl.href;
+  } catch (error) {
+    return null;
+  }
+}
+
+function renderStructuredImage(block) {
+  const imageUrl = getPublicHttpsImageUrl(block.url);
+  if (!imageUrl || typeof block.alt !== 'string' || typeof block.caption !== 'string') {
+    return null;
+  }
+
+  const figure = document.createElement('figure');
+  figure.classList.add('ai-structured-image');
+
+  const image = document.createElement('img');
+  image.classList.add('ai-structured-image__img');
+  image.src = imageUrl;
+  image.alt = block.alt;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.referrerPolicy = 'no-referrer';
+  figure.appendChild(image);
+
+  if (block.caption.trim()) {
+    const caption = document.createElement('figcaption');
+    caption.textContent = block.caption;
+    figure.appendChild(caption);
+  }
+
+  return figure;
+}
+
 function positionAiSuggestedQuestionTooltip() {
   if (!activeAiSuggestedQuestionChip || !aiSuggestedQuestionTooltip) return;
 
@@ -6147,6 +6206,13 @@ function renderStructuredAnswer(structuredAnswer, element) {
       blockElement.append(title, text);
     } else if (block.type === 'chart' && isValidChartBlock(block)) {
       blockElement = renderChartBlock(block);
+    } else if (
+      block.type === 'image' &&
+      typeof block.url === 'string' &&
+      typeof block.alt === 'string' &&
+      typeof block.caption === 'string'
+    ) {
+      blockElement = renderStructuredImage(block);
     } else if (
       block.type === 'action' &&
       typeof block.label === 'string' &&
