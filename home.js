@@ -5316,17 +5316,51 @@ async function revealAiAnswerBlocks(element) {
   for (const [index, block] of blocks.entries()) {
     block.classList.remove('ai-answer-block--pending');
     block.classList.add('ai-answer-block--revealing');
-    if (index > 0 && element.closest('#chatContainer')) scrollAiChatToBottom();
+    if (index > 0 && element.closest('#chatContainer')) scrollAiChatForAnswer(element);
     await waitForAiAnswerBlockAnimation(block);
   }
 }
 
-function scrollAiChatToBottom() {
+const aiChatScrollStoppedAnswers = new WeakSet();
+
+function scrollAiChatForAnswer(answerElement) {
   const chatBody = document.querySelector('.ai-chat-body');
-  if (!chatBody) return;
+  if (
+    !chatBody ||
+    !answerElement ||
+    !answerElement.isConnected ||
+    aiChatScrollStoppedAnswers.has(answerElement)
+  ) {
+    return;
+  }
 
   requestAnimationFrame(() => {
-    chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+    if (aiChatScrollStoppedAnswers.has(answerElement) || !answerElement.isConnected) return;
+
+    const answerRow = answerElement.closest('.ai-chat-row');
+    const questionRow = answerRow && answerRow.previousElementSibling;
+    const question = questionRow && questionRow.querySelector('.ai-question');
+    const maxScrollTop = Math.max(0, chatBody.scrollHeight - chatBody.clientHeight);
+
+    if (!question) {
+      chatBody.scrollTo({ top: maxScrollTop, behavior: 'smooth' });
+      return;
+    }
+
+    const questionTop = question.getBoundingClientRect().top - chatBody.getBoundingClientRect().top;
+    const topInset = 16;
+    if (questionTop <= topInset) {
+      aiChatScrollStoppedAnswers.add(answerElement);
+      return;
+    }
+
+    const questionAlignedScrollTop = chatBody.scrollTop + questionTop - topInset;
+    const targetScrollTop = Math.min(maxScrollTop, questionAlignedScrollTop);
+    chatBody.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+
+    if (questionAlignedScrollTop <= maxScrollTop) {
+      aiChatScrollStoppedAnswers.add(answerElement);
+    }
   });
 }
 
@@ -5334,7 +5368,7 @@ function scrollAiChatToLatestAnswer(answerElement) {
   const chatBody = document.querySelector('.ai-chat-body');
   if (!chatBody || !answerElement.closest('#chatContainer')) return;
 
-  scrollAiChatToBottom();
+  scrollAiChatForAnswer(answerElement);
 
   answerElement.querySelectorAll('img:not(.ai-image-lightbox__image)').forEach(image => {
     if (
@@ -5348,7 +5382,7 @@ function scrollAiChatToLatestAnswer(answerElement) {
       'load',
       () => {
         if (!image.closest('.ai-answer-block--pending, .ai-partner-card__slide[hidden]')) {
-          scrollAiChatToBottom();
+          scrollAiChatForAnswer(answerElement);
         }
       },
       { once: true }
@@ -6030,6 +6064,8 @@ function renderPartnerCarousel(images, partnerName) {
     .map((image, index, validImages) => {
       const slide = renderStructuredImage(image);
       if (!slide) return null;
+      const previewImage = slide.querySelector('.ai-structured-image__img');
+      if (previewImage) previewImage.loading = 'eager';
       slide.classList.add('ai-partner-card__slide');
       slide.setAttribute('role', 'group');
       slide.setAttribute('aria-label', `Φωτογραφία ${index + 1} από ${validImages.length}`);
