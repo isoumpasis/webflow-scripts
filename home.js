@@ -5155,7 +5155,7 @@ function initAiSearchBar() {
     container.addEventListener('click', event => {
       if (
         event.target.closest(
-          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question'
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body'
         )
       ) {
         return;
