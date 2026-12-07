@@ -5157,7 +5157,7 @@ function initAiSearchBar() {
     container.addEventListener('click', event => {
       if (
         event.target.closest(
-          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body'
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .suggested_ai_question, .ai-chat-body, .ai-image-lightbox'
         )
       ) {
         return;
@@ -5303,7 +5303,7 @@ function waitForAiAnswerBlockAnimation(element) {
     };
 
     element.addEventListener('animationend', finish, { once: true });
-    timeoutId = setTimeout(finish, 800);
+    timeoutId = setTimeout(finish, 650);
   });
 }
 
@@ -5867,6 +5867,16 @@ function renderStructuredImage(block) {
 
   const figure = document.createElement('figure');
   figure.classList.add('ai-structured-image');
+  const imageLabel = block.alt.trim() || block.caption.trim() || 'Προβολή εικόνας';
+
+  const openButton = document.createElement('button');
+  openButton.type = 'button';
+  openButton.classList.add('ai-structured-image__open');
+  openButton.setAttribute('aria-haspopup', 'dialog');
+  openButton.setAttribute(
+    'aria-label',
+    `Άνοιγμα εικόνας σε πλήρη οθόνη: ${imageLabel}`
+  );
 
   const image = document.createElement('img');
   image.classList.add('ai-structured-image__img');
@@ -5875,13 +5885,46 @@ function renderStructuredImage(block) {
   image.loading = 'lazy';
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
-  figure.appendChild(image);
+  openButton.appendChild(image);
+  figure.appendChild(openButton);
 
   if (block.caption.trim()) {
     const caption = document.createElement('figcaption');
     caption.textContent = block.caption;
     figure.appendChild(caption);
   }
+
+  const dialog = document.createElement('dialog');
+  dialog.classList.add('ai-image-lightbox');
+  dialog.setAttribute('aria-label', block.caption.trim() || imageLabel);
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.classList.add('ai-image-lightbox__close');
+  closeButton.setAttribute('aria-label', 'Κλείσιμο εικόνας');
+  closeButton.textContent = '×';
+
+  const fullImage = document.createElement('img');
+  fullImage.classList.add('ai-image-lightbox__image');
+  fullImage.src = imageUrl;
+  fullImage.alt = block.alt;
+  fullImage.decoding = 'async';
+  fullImage.referrerPolicy = 'no-referrer';
+
+  dialog.append(closeButton, fullImage);
+  if (block.caption.trim()) {
+    const dialogCaption = document.createElement('p');
+    dialogCaption.classList.add('ai-image-lightbox__caption');
+    dialogCaption.textContent = block.caption;
+    dialog.appendChild(dialogCaption);
+  }
+
+  openButton.addEventListener('click', () => dialog.showModal());
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  figure.appendChild(dialog);
 
   return figure;
 }
