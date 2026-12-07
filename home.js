@@ -5298,6 +5298,21 @@ function revealAiAnswer(element) {
   element.classList.add('is-answer-revealing');
 }
 
+function scrollAiChatToLatestAnswer(answerElement) {
+  const chatBody = document.querySelector('.ai-chat-body');
+  if (!chatBody || !answerElement.closest('#chatContainer')) return;
+
+  const scrollToBottom = () => {
+    chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+  };
+  requestAnimationFrame(scrollToBottom);
+
+  answerElement.querySelectorAll('img').forEach(image => {
+    if (image.complete) return;
+    image.addEventListener('load', () => requestAnimationFrame(scrollToBottom), { once: true });
+  });
+}
+
 function isValidChartBlock(block) {
   const isValidChart =
     typeof block.title === 'string' &&
@@ -6422,6 +6437,7 @@ function showAiAnswer(answer, loading, structuredAnswer) {
     renderMarkdownResponse(answer, aiAnswerTxt);
   }
   revealAiAnswer(aiAnswerTxt);
+  scrollAiChatToLatestAnswer(aiAnswerTxt);
 }
 
 document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
