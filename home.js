@@ -2108,7 +2108,7 @@ function showResults(fetchedModelObj) {
     !suggestedContainer.classList.contains('not-convertible-form-container')
   ) {
     askAiOnStep1(
-      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο; Απάντησε μου χωρίς φωτογραφίες, χωρίς actions και χωρίς ερώτηση στο τέλος.'
+      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο; ΣΗΜΑΝΤΙΚΟ: Δώσε μου απάντηση χωρίς image, χωρίς action και χωρίς ερώτηση στο τέλος.'
     );
   }
 }
