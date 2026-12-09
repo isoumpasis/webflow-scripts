@@ -6853,6 +6853,23 @@ function showAiAnswer(answer, loading, structuredAnswer, options = {}) {
     if (aiAnswerTxt.closest('#chatContainer')) clearSuggestedQuestions();
     renderMarkdownResponse(answer, aiAnswerTxt, options);
   }
+  if (options.appendStep1ChatButton) {
+    const chatButton = document.createElement('button');
+    chatButton.type = 'button';
+    chatButton.classList.add('ai-structured-action', 'ai-step1-chat-button');
+    chatButton.textContent = 'Ρώτησε κάτι ακόμη';
+    chatButton.setAttribute('aria-controls', 'aiSidebar');
+    chatButton.addEventListener('click', () => {
+      focusAiQuestionInput();
+      const chatBody = document.querySelector('.ai-chat-body');
+      if (chatBody) {
+        requestAnimationFrame(() => {
+          chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+        });
+      }
+    });
+    aiAnswerTxt.appendChild(chatButton);
+  }
   revealAiAnswerBlocks(aiAnswerTxt);
   scrollAiChatToLatestAnswer(aiAnswerTxt);
 }
@@ -6946,7 +6963,8 @@ async function askAiOnStep1(aiInput) {
     }
     showAiAnswer(data.answer, loading, data.structuredAnswer, {
       excludedBlockTypes: ['image', 'action', 'link_action'],
-      excludeImages: true
+      excludeImages: true,
+      appendStep1ChatButton: true
     });
   } catch (e) {
     loading.stop();
