@@ -2107,9 +2107,7 @@ function showResults(fetchedModelObj) {
     ) &&
     !suggestedContainer.classList.contains('not-convertible-form-container')
   ) {
-    askAiOnStep1(
-      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο; ΣΗΜΑΝΤΙΚΟ: Δώσε μου απάντηση χωρίς image, χωρίς action και χωρίς ερώτηση στο τέλος.'
-    );
+    askAiOnStep1('Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο;');
   }
 }
 
@@ -5263,9 +5261,13 @@ function appendInlineMarkdown(element, markdown) {
   element.appendChild(template.content);
 }
 
-function renderMarkdownResponse(markdown, element) {
+function renderMarkdownResponse(markdown, element, options = {}) {
   const template = document.createElement('template');
   template.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+
+  if (options.excludeImages) {
+    template.content.querySelectorAll('img').forEach(image => image.remove());
+  }
 
   template.content.querySelectorAll('a[href]').forEach(anchor => {
     const isSamePageAnchor = anchor.getAttribute('href').trim().startsWith('#');
@@ -6369,11 +6371,14 @@ function renderSuggestedQuestions(suggestedQuestions, answerElement) {
   aiSuggestedQuestionsContainer.hidden = false;
 }
 
-function renderStructuredAnswer(structuredAnswer, element) {
+function renderStructuredAnswer(structuredAnswer, element, options = {}) {
   if (!structuredAnswer || !Array.isArray(structuredAnswer.blocks)) return false;
 
   const fragment = document.createDocumentFragment();
   let renderedBlockCount = 0;
+  const excludedBlockTypes = Array.isArray(options.excludedBlockTypes)
+    ? options.excludedBlockTypes
+    : [];
 
   if (typeof structuredAnswer.title === 'string' && structuredAnswer.title.trim()) {
     const title = document.createElement('h2');
@@ -6392,6 +6397,7 @@ function renderStructuredAnswer(structuredAnswer, element) {
 
   structuredAnswer.blocks.forEach(block => {
     if (!block || typeof block !== 'object') return;
+    if (excludedBlockTypes.includes(block.type)) return;
 
     let blockElement;
     if (
@@ -6830,16 +6836,16 @@ async function showAiLoading(targetElement) {
   return startAiLoading(targetElement || createAiAnswerBubble());
 }
 
-function showAiAnswer(answer, loading, structuredAnswer) {
+function showAiAnswer(answer, loading, structuredAnswer, options = {}) {
   loading.stop();
   const aiAnswerTxt = loading.element;
   aiAnswerTxt.classList.remove('is-loading');
   aiAnswerTxt.removeAttribute('role');
   aiAnswerTxt.removeAttribute('aria-live');
-  const hasStructuredAnswer = renderStructuredAnswer(structuredAnswer, aiAnswerTxt);
+  const hasStructuredAnswer = renderStructuredAnswer(structuredAnswer, aiAnswerTxt, options);
   if (!hasStructuredAnswer) {
     if (aiAnswerTxt.closest('#chatContainer')) clearSuggestedQuestions();
-    renderMarkdownResponse(answer, aiAnswerTxt);
+    renderMarkdownResponse(answer, aiAnswerTxt, options);
   }
   revealAiAnswerBlocks(aiAnswerTxt);
   scrollAiChatToLatestAnswer(aiAnswerTxt);
@@ -6932,7 +6938,10 @@ async function askAiOnStep1(aiInput) {
     if (typeof data.answer !== 'string') {
       throw new Error('AI response does not contain a valid answer');
     }
-    showAiAnswer(data.answer, loading, data.structuredAnswer);
+    showAiAnswer(data.answer, loading, data.structuredAnswer, {
+      excludedBlockTypes: ['image', 'action', 'link_action'],
+      excludeImages: true
+    });
   } catch (e) {
     loading.stop();
     aiAnswerEl.classList.remove('is-loading');
