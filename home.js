@@ -6856,9 +6856,17 @@ function showAiAnswer(answer, loading, structuredAnswer, options = {}) {
   if (options.appendStep1ChatButton) {
     const chatButton = document.createElement('button');
     chatButton.type = 'button';
-    chatButton.classList.add('ai-structured-action', 'ai-step1-chat-button');
-    chatButton.textContent = 'Ρώτησε κάτι ακόμη';
+    chatButton.classList.add('ai-step1-chat-prompt');
+    chatButton.setAttribute('aria-label', 'Άνοιγμα συνομιλίας για επιπλέον ερώτηση');
     chatButton.setAttribute('aria-controls', 'aiSidebar');
+    const promptText = document.createElement('span');
+    promptText.classList.add('ai-step1-chat-prompt__text');
+    promptText.textContent = 'Έχεις άλλη απορία; Ρώτησέ με εδώ...';
+    const promptIcon = document.createElement('span');
+    promptIcon.classList.add('ai-step1-chat-prompt__icon');
+    promptIcon.setAttribute('aria-hidden', 'true');
+    promptIcon.textContent = '→';
+    chatButton.append(promptText, promptIcon);
     chatButton.addEventListener('click', () => {
       focusAiQuestionInput();
       const chatBody = document.querySelector('.ai-chat-body');

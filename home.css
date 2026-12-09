@@ -1188,6 +1188,62 @@ a.ai-partner-card__contact:hover {
     border-color 160ms ease,
     transform 160ms ease;
 }
+.ai-step1-chat-prompt {
+  display: flex;
+  width: 100%;
+  min-height: 3.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #cbd9e2;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #647789;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.ai-step1-chat-prompt:hover,
+.ai-step1-chat-prompt:focus-visible {
+  border-color: #0787b5;
+  background: #f8fcfe;
+  box-shadow: 0 0 0 3px rgba(0, 103, 156, 0.1);
+}
+.ai-step1-chat-prompt:focus-visible {
+  outline: 2px solid #00679c;
+  outline-offset: 2px;
+}
+.ai-step1-chat-prompt__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-step1-chat-prompt__icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf5fa;
+  color: #00679c;
+  font-size: 1.2rem;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+.ai-step1-chat-prompt:hover .ai-step1-chat-prompt__icon,
+.ai-step1-chat-prompt:focus-visible .ai-step1-chat-prompt__icon {
+  transform: translateX(2px);
+  background: #00679c;
+  color: #fff;
+}
 .ai-structured-action:hover,
 .ai-structured-action:focus-visible {
   border-color: #00679c;
@@ -1291,7 +1347,9 @@ a.ai-partner-card__contact:hover {
   }
   .ai-structured-image__open,
   .ai-structured-image__img,
-  .ai-image-lightbox__close {
+  .ai-image-lightbox__close,
+  .ai-step1-chat-prompt,
+  .ai-step1-chat-prompt__icon {
     transition: none;
   }
   .ai-structured-comparison__item,
