@@ -2108,7 +2108,7 @@ function showResults(fetchedModelObj) {
     !suggestedContainer.classList.contains('not-convertible-form-container')
   ) {
     askAiOnStep1(
-      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο; Απάντησε μου χωρίς φωτογραφίες.'
+      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο; Απάντησε μου χωρίς φωτογραφίες, χωρίς actions και χωρίς ερώτηση στο τέλος.'
     );
   }
 }
@@ -5921,10 +5921,7 @@ function renderStructuredImage(block) {
   openButton.type = 'button';
   openButton.classList.add('ai-structured-image__open');
   openButton.setAttribute('aria-haspopup', 'dialog');
-  openButton.setAttribute(
-    'aria-label',
-    `Άνοιγμα εικόνας σε πλήρη οθόνη: ${imageLabel}`
-  );
+  openButton.setAttribute('aria-label', `Άνοιγμα εικόνας σε πλήρη οθόνη: ${imageLabel}`);
 
   const image = document.createElement('img');
   image.classList.add('ai-structured-image__img');
@@ -6785,7 +6782,7 @@ function startAiLoading(aiAnswerTxt) {
     'Σκέφτομαι την καλύτερη απάντηση για εσάς',
     'Εξετάζω τις επιλογές σας στο site',
     'Αναζητώ στη βάση δεδομένων της Lovato Hellas',
-    'Συμβουλεύομαι δεδομένα προηγούμενων εγκαταστάσεων',
+    'Συμβουλεύομαι τα δεδομένα σας',
     'Συντάσσω μια χρήσιμη απάντηση'
   ];
   const messageEl = document.createElement('span');
