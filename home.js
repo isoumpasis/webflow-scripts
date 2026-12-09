@@ -5104,32 +5104,38 @@ function initAi() {
 
 function showOrHideAi() {
   const aiDivBlockStep1 = document.querySelector('.ai-div-block-step1');
-  const navAiToggleBtn = document.querySelector('#navAiToggleBtn');
+  const aiChatToggleButtons = document.querySelectorAll('.ai-chat-toggle');
   const aiSidebar = document.querySelector('#aiSidebar');
   if (!enableAi) {
     aiDivBlockStep1.style.display = 'none';
-    navAiToggleBtn.style.display = 'none';
+    aiChatToggleButtons.forEach(button => {
+      button.style.display = 'none';
+    });
     aiSidebar.style.display = 'none';
     return;
   }
   aiDivBlockStep1.style.display = 'flex';
-  navAiToggleBtn.style.display = 'flex';
+  aiChatToggleButtons.forEach(button => {
+    button.style.display = 'flex';
+  });
   aiSidebar.style.display = 'block';
 }
 
 function initAiSidebar() {
-  const navAiToggleBtn = document.querySelector('#navAiToggleBtn');
+  const aiChatToggleButtons = document.querySelectorAll('.ai-chat-toggle');
   const aiSidebar = document.querySelector('#aiSidebar');
   const aiCloseSidebarBtn = document.querySelector('#aiCloseSidebarBtn');
   const chatContainer = document.querySelector('#chatContainer');
 
-  navAiToggleBtn.addEventListener('click', () => {
-    aiSidebar.classList.toggle('is_open');
-    if (aiSidebar.classList.contains('is_open')) {
-      const chatBody = document.querySelector('.ai-chat-body');
-      chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
-      focusAiQuestionInput();
-    }
+  aiChatToggleButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      aiSidebar.classList.toggle('is_open');
+      if (aiSidebar.classList.contains('is_open')) {
+        const chatBody = document.querySelector('.ai-chat-body');
+        chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+        focusAiQuestionInput();
+      }
+    });
   });
   aiCloseSidebarBtn.addEventListener('click', () => {
     aiSidebar.classList.remove('is_open');
