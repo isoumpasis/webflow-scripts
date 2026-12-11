@@ -3600,6 +3600,8 @@ function prepareDataToSend() {
 }
 
 function isPremiumOffer() {
+  if (!hasResult()) return false;
+
   if (userSelections?.easyPay?.system) {
     if (
       !userSelections?.easyPay?.system?.name.includes('E-GO') &&
