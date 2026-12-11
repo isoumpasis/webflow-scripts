@@ -298,6 +298,28 @@ input[type='range']::-ms-thumb:hover {
     transform: translateY(0);
   }
 }
+.ai-step1-results-reveal {
+  animation: ai-step1-results-appear 0.35s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+.ai-step1-results-reveal--gallery {
+  animation-delay: 0.4s;
+}
+.ai-step1-results-reveal--after-gallery {
+  animation-delay: 0.8s;
+}
+.ai-step1-results-reveal--after-results {
+  animation-delay: 0.4s;
+}
+@keyframes ai-step1-results-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @property --ai-chat-border-angle {
   syntax: '<angle>';
   inherits: false;
@@ -1381,6 +1403,7 @@ a.ai-partner-card__contact:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-answer-block--revealing,
+  .ai-step1-results-reveal,
   .ai-step1-chat-prompt.ai-chat-attention,
   .ai-answer-block--revealing.ai-step1-chat-prompt.ai-chat-attention {
     animation: none;

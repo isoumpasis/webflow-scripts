@@ -2024,7 +2024,10 @@ function configureUserSelectionsAfterResults(firstSystemSelected = true) {
 
 function showResults(fetchedModelObj) {
   if (deferredStep1Results) {
-    deferredStep1Results.element.style.visibility = deferredStep1Results.visibility;
+    deferredStep1Results.forEach(result => {
+      result.element.style.visibility = result.visibility;
+      result.element.classList.remove(...result.animationClasses);
+    });
     deferredStep1Results = null;
   }
 
@@ -2116,13 +2119,39 @@ function showResults(fetchedModelObj) {
   ) {
     const deferResultsUntilAiCompletes =
       DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER && enableAi;
-    const deferredResults = {
-      element: suggestedContainer,
-      visibility: suggestedContainer.style.visibility
-    };
+    const gallery = document.querySelector('.wlc-gallery');
+    const guarantee = document.querySelector('.three-year-guarantee');
+    const deferredResults = [
+      {
+        element: suggestedContainer,
+        animationClasses: ['ai-step1-results-reveal']
+      },
+      {
+        element: gallery,
+        animationClasses: ['ai-step1-results-reveal', 'ai-step1-results-reveal--gallery']
+      },
+      {
+        element: guarantee,
+        animationClasses: [
+          'ai-step1-results-reveal',
+          isPremiumOffer()
+            ? 'ai-step1-results-reveal--after-gallery'
+            : 'ai-step1-results-reveal--after-results'
+        ]
+      }
+    ]
+      .filter(result => result.element)
+      .map(result => ({
+        ...result,
+        visibility: result.element.style.visibility
+      }));
+
     if (deferResultsUntilAiCompletes) {
       deferredStep1Results = deferredResults;
-      suggestedContainer.style.visibility = 'hidden';
+      deferredResults.forEach(result => {
+        result.element.classList.remove(...result.animationClasses);
+        result.element.style.visibility = 'hidden';
+      });
     }
 
     askAiOnStep1(
@@ -2130,7 +2159,16 @@ function showResults(fetchedModelObj) {
       deferResultsUntilAiCompletes
         ? () => {
             if (deferredStep1Results !== deferredResults) return;
-            suggestedContainer.style.visibility = deferredResults.visibility;
+            deferredResults.forEach(result => {
+              const { element, animationClasses } = result;
+              element.style.visibility = 'visible';
+              if (getComputedStyle(element).display === 'none') {
+                element.style.visibility = result.visibility;
+                return;
+              }
+              void element.offsetWidth;
+              element.classList.add(...animationClasses);
+            });
             deferredStep1Results = null;
           }
         : undefined
