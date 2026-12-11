@@ -24,6 +24,7 @@ const urlAi = serverUrl + 'ai';
 let enableAi = true;
 const DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER = true;
 let deferredStep1Results;
+let deferredStep1SelectStates;
 let fetchedYears;
 let fetchedModels;
 let fetchedModelObj;
@@ -2022,6 +2023,36 @@ function configureUserSelectionsAfterResults(firstSystemSelected = true) {
   }
 }
 
+function waitForStep1ResultAnimations(elements) {
+  const animations = [];
+  let canInspectAnimations = true;
+  elements.forEach(element => {
+    if (typeof element.getAnimations !== 'function') {
+      canInspectAnimations = false;
+      return;
+    }
+    element.getAnimations().forEach(animation => {
+      if (animation.animationName === 'ai-step1-results-appear') {
+        animations.push(animation);
+      }
+    });
+  });
+
+  if (!canInspectAnimations) {
+    return new Promise(resolve => setTimeout(resolve, 1300));
+  }
+  if (!animations.length) return Promise.resolve();
+
+  return Promise.all(
+    animations.map(
+      animation =>
+        new Promise(resolve => {
+          animation.finished.then(resolve, resolve);
+        })
+    )
+  );
+}
+
 function showResults(fetchedModelObj) {
   if (deferredStep1Results) {
     deferredStep1Results.forEach(result => {
@@ -2029,6 +2060,12 @@ function showResults(fetchedModelObj) {
       result.element.classList.remove(...result.animationClasses);
     });
     deferredStep1Results = null;
+  }
+  if (deferredStep1SelectStates) {
+    deferredStep1SelectStates.forEach(({ element, disabled }) => {
+      element.disabled = disabled;
+    });
+    deferredStep1SelectStates = null;
   }
 
   const years = yearSelect.value;
@@ -2146,9 +2183,19 @@ function showResults(fetchedModelObj) {
         ...result,
         display: result.element.style.display
       }));
+    const selectStates = deferResultsUntilAiCompletes
+      ? [makeSelect, modelSelect, yearSelect, descriptionSelect].map(element => ({
+          element,
+          disabled: element.disabled
+        }))
+      : null;
 
     if (deferResultsUntilAiCompletes) {
       deferredStep1Results = deferredResults;
+      deferredStep1SelectStates = selectStates;
+      selectStates.forEach(({ element }) => {
+        element.disabled = true;
+      });
       deferredResults.forEach(result => {
         result.element.classList.remove(...result.animationClasses);
         result.element.style.display = 'none';
@@ -2158,8 +2205,9 @@ function showResults(fetchedModelObj) {
     askAiOnStep1(
       'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο;',
       deferResultsUntilAiCompletes
-        ? () => {
+        ? async () => {
             if (deferredStep1Results !== deferredResults) return;
+            const revealedElements = [];
             deferredResults.forEach(result => {
               const { element, animationClasses } = result;
               element.style.display = result.display;
@@ -2168,8 +2216,17 @@ function showResults(fetchedModelObj) {
               }
               void element.offsetWidth;
               element.classList.add(...animationClasses);
+              revealedElements.push(element);
             });
+            await waitForStep1ResultAnimations(revealedElements);
+            if (deferredStep1Results !== deferredResults) return;
             deferredStep1Results = null;
+            if (deferredStep1SelectStates === selectStates) {
+              selectStates.forEach(({ element, disabled }) => {
+                element.disabled = disabled;
+              });
+              deferredStep1SelectStates = null;
+            }
           }
         : undefined
     );
