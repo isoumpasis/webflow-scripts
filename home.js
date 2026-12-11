@@ -1885,6 +1885,7 @@ descriptionSelect.addEventListener('change', e => descriptionOnChange(e.target.v
 
 function descriptionOnChange(value) {
   suggestedContainers.forEach(cont => (cont.style.display = 'none'));
+  document.querySelector('#car_step1_ai').textContent = '';
 
   if (!value) {
     showCarMakeStep1(false);
@@ -2154,8 +2155,7 @@ function showResults(fetchedModelObj) {
     ) &&
     !suggestedContainer.classList.contains('not-convertible-form-container')
   ) {
-    const deferResultsUntilAiCompletes =
-      DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER && enableAi;
+    const deferResultsUntilAiCompletes = DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER && enableAi;
     const gallery = document.querySelector('.wlc-gallery');
     const guarantee = document.querySelector('.three-year-guarantee');
     const deferredResults = [
