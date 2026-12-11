@@ -317,15 +317,11 @@ input[type='range']::-ms-thumb:hover {
   border-radius: inherit;
   background: conic-gradient(
     from var(--ai-chat-border-angle),
-    transparent 0deg 18deg,
-    #005dbc 30deg,
-    #00679c 55deg,
-    #00a1d8 78deg,
-    transparent 95deg 198deg,
-    #005dbc 212deg,
-    #00679c 235deg,
-    #00a1d8 260deg,
-    transparent 278deg 360deg
+    transparent 0deg 220deg,
+    #005dbc 240deg,
+    #00679c 270deg,
+    #00a1d8 310deg,
+    transparent 350deg 360deg
   );
   content: '';
   pointer-events: none;

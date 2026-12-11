@@ -22,6 +22,8 @@ const urlNotConvForm = serverUrl + 'notConvertible';
 const urlAi = serverUrl + 'ai';
 
 let enableAi = true;
+const DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER = true;
+let deferredStep1Results;
 let fetchedYears;
 let fetchedModels;
 let fetchedModelObj;
@@ -2021,6 +2023,11 @@ function configureUserSelectionsAfterResults(firstSystemSelected = true) {
 }
 
 function showResults(fetchedModelObj) {
+  if (deferredStep1Results) {
+    deferredStep1Results.element.style.visibility = deferredStep1Results.visibility;
+    deferredStep1Results = null;
+  }
+
   const years = yearSelect.value;
 
   resetNotConvForm();
@@ -2107,7 +2114,27 @@ function showResults(fetchedModelObj) {
     ) &&
     !suggestedContainer.classList.contains('not-convertible-form-container')
   ) {
-    askAiOnStep1('Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο;');
+    const deferResultsUntilAiCompletes =
+      DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER && enableAi;
+    const deferredResults = {
+      element: suggestedContainer,
+      visibility: suggestedContainer.style.visibility
+    };
+    if (deferResultsUntilAiCompletes) {
+      deferredStep1Results = deferredResults;
+      suggestedContainer.style.visibility = 'hidden';
+    }
+
+    askAiOnStep1(
+      'Μπορεί το αυτοκίνητο μου να γίνει υγραεριοκίνητο;',
+      deferResultsUntilAiCompletes
+        ? () => {
+            if (deferredStep1Results !== deferredResults) return;
+            suggestedContainer.style.visibility = deferredResults.visibility;
+            deferredStep1Results = null;
+          }
+        : undefined
+    );
   }
 }
 
@@ -5318,13 +5345,21 @@ function renderMarkdownResponse(markdown, element, options = {}) {
 function waitForAiAnswerBlockAnimation(element) {
   return new Promise(resolve => {
     let timeoutId;
+    const isStep1ChatPrompt = element.matches('.ai-step1-chat-prompt.ai-chat-attention');
     const finish = () => {
       clearTimeout(timeoutId);
       resolve();
     };
 
-    element.addEventListener('animationend', finish, { once: true });
-    timeoutId = setTimeout(finish, 650);
+    const handleAnimationEnd = event => {
+      if (event.target !== element) return;
+      if (isStep1ChatPrompt && event.animationName !== 'ai-chat-border-orbit') return;
+      element.removeEventListener('animationend', handleAnimationEnd);
+      finish();
+    };
+
+    element.addEventListener('animationend', handleAnimationEnd);
+    timeoutId = setTimeout(finish, isStep1ChatPrompt ? 1300 : 650);
   });
 }
 
@@ -6894,7 +6929,10 @@ function showAiAnswer(answer, loading, structuredAnswer, options = {}) {
     });
     aiAnswerTxt.appendChild(chatButton);
   }
-  revealAiAnswerBlocks(aiAnswerTxt);
+  const revealPromise = revealAiAnswerBlocks(aiAnswerTxt);
+  if (typeof options.onRevealComplete === 'function') {
+    revealPromise.then(options.onRevealComplete);
+  }
   scrollAiChatToLatestAnswer(aiAnswerTxt);
 }
 
@@ -6952,8 +6990,14 @@ document.querySelector('#aiSubmitBtn').addEventListener('click', async e => {
 });
 
 /* archive ai */
-async function askAiOnStep1(aiInput) {
+async function askAiOnStep1(aiInput, onComplete) {
   if (!enableAi) return;
+  const finishAfterAnswer = () => {
+    if (typeof onComplete !== 'function') return;
+    const callback = onComplete;
+    onComplete = null;
+    callback();
+  };
   const aiAnswerEl = document.querySelector('#car_step1_ai');
   const loading = await showAiLoading(aiAnswerEl);
 
@@ -6973,7 +7017,9 @@ async function askAiOnStep1(aiInput) {
     if (res.status === 429) {
       showAiAnswer(
         'Έχετε φτάσει το όριο επικοινωνίας με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.',
-        loading
+        loading,
+        undefined,
+        { onRevealComplete: finishAfterAnswer }
       );
       return;
     }
@@ -6988,7 +7034,8 @@ async function askAiOnStep1(aiInput) {
     showAiAnswer(data.answer, loading, data.structuredAnswer, {
       excludedBlockTypes: ['image', 'action', 'link_action'],
       excludeImages: true,
-      appendStep1ChatButton: true
+      appendStep1ChatButton: true,
+      onRevealComplete: finishAfterAnswer
     });
   } catch (e) {
     loading.stop();
@@ -6997,6 +7044,7 @@ async function askAiOnStep1(aiInput) {
     aiAnswerEl.removeAttribute('aria-live');
     aiAnswerEl.textContent =
       'Σφάλμα κατά την επικοινωνία με το AI. Παρακαλώ δοκιμάστε ξανά αργότερα.';
+    finishAfterAnswer();
     console.error('Error on Ai Fetch:', e);
   }
 }
