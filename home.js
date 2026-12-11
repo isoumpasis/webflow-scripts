@@ -2025,7 +2025,7 @@ function configureUserSelectionsAfterResults(firstSystemSelected = true) {
 function showResults(fetchedModelObj) {
   if (deferredStep1Results) {
     deferredStep1Results.forEach(result => {
-      result.element.style.visibility = result.visibility;
+      result.element.style.display = result.display;
       result.element.classList.remove(...result.animationClasses);
     });
     deferredStep1Results = null;
@@ -2143,14 +2143,14 @@ function showResults(fetchedModelObj) {
       .filter(result => result.element)
       .map(result => ({
         ...result,
-        visibility: result.element.style.visibility
+        display: result.element.style.display
       }));
 
     if (deferResultsUntilAiCompletes) {
       deferredStep1Results = deferredResults;
       deferredResults.forEach(result => {
         result.element.classList.remove(...result.animationClasses);
-        result.element.style.visibility = 'hidden';
+        result.element.style.display = 'none';
       });
     }
 
@@ -2161,9 +2161,8 @@ function showResults(fetchedModelObj) {
             if (deferredStep1Results !== deferredResults) return;
             deferredResults.forEach(result => {
               const { element, animationClasses } = result;
-              element.style.visibility = 'visible';
+              element.style.display = result.display;
               if (getComputedStyle(element).display === 'none') {
-                element.style.visibility = result.visibility;
                 return;
               }
               void element.offsetWidth;
