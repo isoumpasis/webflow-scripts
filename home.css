@@ -303,12 +303,12 @@ input[type='range']::-ms-thumb:hover {
   inherits: false;
   initial-value: 0deg;
 }
-#aiTextAreaForm.ai-chat-attention,
+#email-form-12.ai-chat-attention,
 .ai-step1-chat-prompt.ai-chat-attention {
   position: relative;
   isolation: isolate;
 }
-#aiTextAreaForm.ai-chat-attention::after,
+#email-form-12.ai-chat-attention::after,
 .ai-step1-chat-prompt.ai-chat-attention::after {
   position: absolute;
   z-index: 2;
@@ -1385,7 +1385,7 @@ a.ai-partner-card__contact:hover {
   .ai-answer-block--revealing.ai-step1-chat-prompt.ai-chat-attention {
     animation: none;
   }
-  #aiTextAreaForm.ai-chat-attention::after,
+  #email-form-12.ai-chat-attention::after,
   .ai-step1-chat-prompt.ai-chat-attention::after {
     animation: none;
   }
