@@ -331,6 +331,10 @@ input[type='range']::-ms-thumb:hover {
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
 }
+#email-form-12.ai-chat-attention:focus-within::after {
+  animation-duration: 0.55s;
+  animation-iteration-count: 2;
+}
 @keyframes ai-chat-border-orbit {
   to {
     --ai-chat-border-angle: 360deg;
@@ -1386,6 +1390,7 @@ a.ai-partner-card__contact:hover {
     animation: none;
   }
   #email-form-12.ai-chat-attention::after,
+  #email-form-12.ai-chat-attention:focus-within::after,
   .ai-step1-chat-prompt.ai-chat-attention::after {
     animation: none;
   }
