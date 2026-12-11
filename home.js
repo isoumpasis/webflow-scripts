@@ -2123,6 +2123,7 @@ function showResults(fetchedModelObj) {
     const guarantee = document.querySelector('.three-year-guarantee');
     const deferredResults = [
       {
+        role: 'active-result',
         element: suggestedContainer,
         animationClasses: ['ai-step1-results-reveal']
       },
@@ -2975,6 +2976,13 @@ function getCreditMonthlyCost(poso, doseis) {
 }
 
 function getActiveContainer() {
+  if (deferredStep1Results) {
+    const activeDeferredResult = deferredStep1Results.find(
+      result => result.role === 'active-result'
+    );
+    if (activeDeferredResult) return activeDeferredResult.element;
+  }
+
   return [...suggestedContainers].filter(
     container => container.style.display !== 'none' && container.style.display
   )[0];
