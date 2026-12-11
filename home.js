@@ -46,6 +46,43 @@ const makeSelect = document.querySelector('#makeSelect');
 const modelSelect = document.querySelector('#modelSelect');
 const yearSelect = document.querySelector('#yearSelect');
 const descriptionSelect = document.querySelector('#descriptionSelect');
+const step1VehicleSelects = [makeSelect, modelSelect, yearSelect, descriptionSelect];
+let step1SelectLockTooltip;
+
+document.addEventListener('pointermove', event => {
+  if (!deferredStep1SelectStates) {
+    if (step1SelectLockTooltip?.classList.contains('is-visible')) {
+      hideStep1SelectLockTooltip();
+    }
+    return;
+  }
+
+  if (event.pointerType === 'touch') {
+    hideStep1SelectLockTooltip();
+    return;
+  }
+
+  const hoveredSelect = step1VehicleSelects.find(select => {
+    const bounds = select.getBoundingClientRect();
+    return (
+      event.clientX >= bounds.left &&
+      event.clientX <= bounds.right &&
+      event.clientY >= bounds.top &&
+      event.clientY <= bounds.bottom
+    );
+  });
+
+  if (hoveredSelect) {
+    showStep1SelectLockTooltip(hoveredSelect);
+  } else {
+    hideStep1SelectLockTooltip();
+  }
+});
+
+document.addEventListener('pointerout', event => {
+  if (!event.relatedTarget) hideStep1SelectLockTooltip();
+});
+window.addEventListener('blur', hideStep1SelectLockTooltip);
 
 const suggestedContainers = document.querySelectorAll('.suggested-container');
 let suggestedSystems;
@@ -2054,6 +2091,40 @@ function waitForStep1ResultAnimations(elements) {
   );
 }
 
+function showStep1SelectLockTooltip(select) {
+  if (!step1SelectLockTooltip) {
+    step1SelectLockTooltip = document.createElement('div');
+    step1SelectLockTooltip.className = 'step1-select-lock-tooltip';
+    step1SelectLockTooltip.setAttribute('role', 'tooltip');
+    step1SelectLockTooltip.textContent =
+      'Τα πεδία θα ενεργοποιηθούν ξανά μόλις ολοκληρωθεί η εμφάνιση των αποτελεσμάτων.';
+    document.body.appendChild(step1SelectLockTooltip);
+  }
+
+  const bounds = select.getBoundingClientRect();
+  step1SelectLockTooltip.classList.add('is-visible');
+  const centerX = bounds.left + bounds.width / 2;
+  const tooltipLeft = Math.max(
+    8,
+    Math.min(
+      centerX - step1SelectLockTooltip.offsetWidth / 2,
+      window.innerWidth - step1SelectLockTooltip.offsetWidth - 8
+    )
+  );
+  step1SelectLockTooltip.style.left = `${tooltipLeft}px`;
+
+  const belowTop = bounds.bottom + 8;
+  const tooltipTop =
+    belowTop + step1SelectLockTooltip.offsetHeight <= window.innerHeight - 8
+      ? belowTop
+      : Math.max(8, bounds.top - step1SelectLockTooltip.offsetHeight - 8);
+  step1SelectLockTooltip.style.top = `${tooltipTop}px`;
+}
+
+function hideStep1SelectLockTooltip() {
+  step1SelectLockTooltip?.classList.remove('is-visible');
+}
+
 function showResults(fetchedModelObj) {
   if (deferredStep1Results) {
     deferredStep1Results.forEach(result => {
@@ -2063,6 +2134,7 @@ function showResults(fetchedModelObj) {
     deferredStep1Results = null;
   }
   if (deferredStep1SelectStates) {
+    hideStep1SelectLockTooltip();
     deferredStep1SelectStates.forEach(({ element, disabled }) => {
       element.disabled = disabled;
     });
@@ -2222,6 +2294,7 @@ function showResults(fetchedModelObj) {
             if (deferredStep1Results !== deferredResults) return;
             deferredStep1Results = null;
             if (deferredStep1SelectStates === selectStates) {
+              hideStep1SelectLockTooltip();
               selectStates.forEach(({ element, disabled }) => {
                 element.disabled = disabled;
               });
