@@ -1,6 +1,6 @@
 /* System Identification */
-let serverUrl = 'https://lovatohellas.herokuapp.com/';
-// let serverUrl = 'http://localhost:1917/';
+// let serverUrl = 'https://lovatohellas.herokuapp.com/';
+let serverUrl = 'http://localhost:1917/';
 const baseUrl = location.origin;
 const mapUrl = '/stores';
 const urlYears = serverUrl + 'vehicleDB/get/years';
@@ -5134,6 +5134,9 @@ function initAiSidebar() {
         const chatBody = document.querySelector('.ai-chat-body');
         chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
         focusAiQuestionInput();
+        requestAnimationFrame(() => {
+          triggerAiChatAttention(document.querySelector('#aiTextArea'));
+        });
       }
     });
   });
@@ -5228,12 +5231,22 @@ function focusAiQuestionInput() {
 
   if (aiSidebar && !aiSidebar.classList.contains('is_open')) {
     aiSidebar.classList.add('is_open');
+    requestAnimationFrame(() => {
+      triggerAiChatAttention(aiTextArea);
+    });
   }
 
   requestAnimationFrame(() => {
     aiTextArea.focus();
     aiTextArea.setSelectionRange(aiTextArea.value.length, aiTextArea.value.length);
   });
+}
+
+function triggerAiChatAttention(element) {
+  if (!element) return;
+  element.classList.remove('ai-chat-attention');
+  void element.offsetWidth;
+  element.classList.add('ai-chat-attention');
 }
 
 function setAiQuestionInput(question, focus = false) {
@@ -5324,6 +5337,9 @@ async function revealAiAnswerBlocks(element) {
   for (const [index, block] of blocks.entries()) {
     block.classList.remove('ai-answer-block--pending');
     block.classList.add('ai-answer-block--revealing');
+    if (block.classList.contains('ai-step1-chat-prompt')) {
+      triggerAiChatAttention(block);
+    }
     if (index > 0 && element.closest('#chatContainer')) scrollAiChatForAnswer(element);
     await waitForAiAnswerBlockAnimation(block);
   }
