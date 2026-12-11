@@ -298,40 +298,46 @@ input[type='range']::-ms-thumb:hover {
     transform: translateY(0);
   }
 }
-@keyframes ai-chat-rainbow-attention {
-  0% {
-    border-color: #4285f4;
-    box-shadow: none;
-  }
-  22% {
-    border-color: #9b72cb;
-    box-shadow:
-      0 -2px 8px rgba(66, 133, 244, 0.72),
-      2px 0 8px rgba(155, 114, 203, 0.72),
-      0 2px 8px rgba(217, 101, 112, 0.68),
-      -2px 0 8px rgba(251, 188, 4, 0.68);
-  }
-  52% {
-    border-color: #d96570;
-    box-shadow:
-      0 -2px 8px rgba(66, 133, 244, 0.55),
-      2px 0 8px rgba(155, 114, 203, 0.55),
-      0 2px 8px rgba(217, 101, 112, 0.55),
-      -2px 0 8px rgba(251, 188, 4, 0.55);
-  }
-  100% {
-    border-color: transparent;
-    box-shadow: none;
-  }
+@property --ai-chat-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
 }
-#aiTextArea.ai-chat-attention,
+#aiTextAreaForm.ai-chat-attention,
 .ai-step1-chat-prompt.ai-chat-attention {
-  animation: ai-chat-rainbow-attention 1.05s ease-out;
+  position: relative;
+  isolation: isolate;
+}
+#aiTextAreaForm.ai-chat-attention::after,
+.ai-step1-chat-prompt.ai-chat-attention::after {
+  position: absolute;
+  z-index: 2;
+  inset: -3px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ai-chat-border-angle),
+    transparent 0deg 220deg,
+    #005dbc 240deg,
+    #00679c 270deg,
+    #00a1d8 310deg,
+    transparent 350deg 360deg
+  );
+  content: '';
+  pointer-events: none;
+  animation: ai-chat-border-orbit 1.1s linear;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+@keyframes ai-chat-border-orbit {
+  to {
+    --ai-chat-border-angle: 360deg;
+  }
 }
 .ai-answer-block--revealing.ai-step1-chat-prompt.ai-chat-attention {
-  animation:
-    ai-answer-block-fade-in 0.4s cubic-bezier(0.2, 0.7, 0.25, 1) both,
-    ai-chat-rainbow-attention 1.05s ease-out;
+  animation: ai-answer-block-fade-in 0.4s cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
 .ai-loading-message {
   display: inline-block;
@@ -1375,9 +1381,12 @@ a.ai-partner-card__contact:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-answer-block--revealing,
-  #aiTextArea.ai-chat-attention,
   .ai-step1-chat-prompt.ai-chat-attention,
   .ai-answer-block--revealing.ai-step1-chat-prompt.ai-chat-attention {
+    animation: none;
+  }
+  #aiTextAreaForm.ai-chat-attention::after,
+  .ai-step1-chat-prompt.ai-chat-attention::after {
     animation: none;
   }
   .ai-structured-action {

@@ -5135,7 +5135,7 @@ function initAiSidebar() {
         chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
         focusAiQuestionInput();
         requestAnimationFrame(() => {
-          triggerAiChatAttention(document.querySelector('#aiTextArea'));
+          triggerAiChatAttention(document.querySelector('#aiTextAreaForm'));
         });
       }
     });
@@ -5232,7 +5232,7 @@ function focusAiQuestionInput() {
   if (aiSidebar && !aiSidebar.classList.contains('is_open')) {
     aiSidebar.classList.add('is_open');
     requestAnimationFrame(() => {
-      triggerAiChatAttention(aiTextArea);
+      triggerAiChatAttention(document.querySelector('#aiTextAreaForm'));
     });
   }
 
