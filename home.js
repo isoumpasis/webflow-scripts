@@ -1,6 +1,6 @@
 /* System Identification */
-// let serverUrl = 'https://lovatohellas.herokuapp.com/';
-let serverUrl = 'http://localhost:1917/';
+let serverUrl = 'https://lovatohellas.herokuapp.com/';
+// let serverUrl = 'http://localhost:1917/';
 const baseUrl = location.origin;
 const mapUrl = '/stores';
 const urlYears = serverUrl + 'vehicleDB/get/years';
@@ -22,7 +22,7 @@ const urlNotConvForm = serverUrl + 'notConvertible';
 const urlAi = serverUrl + 'ai';
 
 let enableAi = true;
-const DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER = false;
+const DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER = true;
 let deferredStep1Results;
 let deferredStep1SelectStates;
 let fetchedYears;
