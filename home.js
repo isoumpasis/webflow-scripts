@@ -22,7 +22,7 @@ const urlNotConvForm = serverUrl + 'notConvertible';
 const urlAi = serverUrl + 'ai';
 
 let enableAi = true;
-const DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER = true;
+const DEFER_STEP1_RESULTS_UNTIL_AI_ANSWER = false;
 let deferredStep1Results;
 let deferredStep1SelectStates;
 let fetchedYears;
